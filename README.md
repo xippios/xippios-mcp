@@ -64,8 +64,9 @@ serves the ceilings that the entry points serve without options:
   up to two keyed calls a year, and a first count more for `year__GE` alone, so at most 23
   requests, retries aside.
 - `usda_gats_get_census_export_series`, `usda_gats_get_census_import_series` and
-  `usda_gats_get_census_reexport_series` span up to 24 months, at one call a month, where
-  the Python API spans 60.
+  `usda_gats_get_census_reexport_series` span up to 24 months, where the Python API
+  spans 60. Each takes one call a month, and a first one for the release list unless the
+  client still keeps it, so at most 25 requests, retries aside.
 
 A longer split or series is refused. As with the entry point, the ceiling holds for the
 whole process, every endpoint that serves the package included. The config sets no option
