@@ -222,7 +222,7 @@ expands as written. When a token does not arrive, `claude --debug-file <file>` l
 The bearer does not serve claude.ai. claude.ai signs in with OAuth: it starts on a `401`
 that names a `resource_metadata` document, and it needs an OAuth authorization server.
 The host advertises no `resource_metadata` and is no authorization server, so
-claude.ai needs one in front of the host, which 0.1.0 leaves out (sdk-core ADR-0026,
+claude.ai needs one in front of the host, which the host leaves out (sdk-core ADR-0026,
 decision 10).
 
 ### The loopback rule
