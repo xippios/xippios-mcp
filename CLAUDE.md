@@ -63,7 +63,7 @@ written for a source (tasks, wrappers, fixtures, `docs/upstream/`) does not appl
 | Import path | `xippios.mcp`; `src/xippios/` is a PEP 420 namespace package (conventions §1) |
 | Entry point | `xippios-mcp = "xippios.mcp.cli:main"`, `--config <path>` required; `--stdio ENDPOINT` serves one endpoint on stdio, `--http` (with `--host`, default `127.0.0.1`, and `--port`, default 8000) every endpoint at `/<name>/mcp`; without either it loads the config, builds every endpoint and prints one line per endpoint; a refusal exits with status 2 |
 | Core | `xippios-core[mcp]~=0.5.0`, one minor (conventions §12), and `xippios-core[testing]~=0.5.0` in the dev group; `mcp`, `starlette` and `uvicorn`, which the host imports itself, with lower bounds at core's lock (conventions §11) |
-| Sources | extras, not dependencies, each with a `>=` floor at the source's first release on core 0.5 and no upper bound (sdk-core ADR-0026, decision 9), and `all` their union. 0.2.0 names the three sources that proved core 0.5.0 with the host, `faostat`, `cashctrl` and `usda-esr`, by the maintainer's decision of 2026-11-24, and the next release names all twelve. `uv.lock` resolves them from PyPI on core's one minor, with no `[tool.uv.sources]`, and `xippios-usda-fas` comes with `xippios-usda-esr` as its dependency, no extra and no package the host serves; `tests/test_package.py` holds the extras and the lock. A source that is installed is served all the same (ADR-0001, decision 2) |
+| Sources | extras, not dependencies, each with a `>=` floor at the source's first release on core 0.5 and no upper bound (sdk-core ADR-0026, decision 9), and `all` their union: the twelve sources of the family, by the maintainer's decision of 2026-11-24. `uv.lock` resolves them from PyPI on core's one minor, with no `[tool.uv.sources]`, and `xippios-usda-fas` comes with `xippios-usda-esr`, `xippios-usda-gats` and `xippios-usda-psd` as their dependency, no extra and no package the host serves; `tests/test_package.py` holds the extras and the lock. The README's table has a row for each extra, which `tests/test_sources.py` holds against the manifest and the tool sets installed. A source that is installed is served all the same (ADR-0001, decision 2) |
 
 ### What the host reads of a package
 
@@ -151,14 +151,15 @@ neither a push nor a dispatch started. Where that run's job `publish` succeeded,
 it reads the manifest's version, refuses where the tag `v<version>` names another commit,
 and adds the tag `ghcr.io/xippios/xippios-mcp:<version>`, the manifest's version without a
 `v`, and the label `.version`. `smoke` runs `--help`, serves the image with a config of two
-bearer endpoints over the three sources of `all`, written in the step with a random token
-of the run for each, and expects `401` with the bearer's challenge from each for a request
-without the token. `publish`, the one step with an `if:`, runs for a release alone: it logs
-in to `ghcr.io` with the job's own token on standard input, pushes the one tag and logs
-out. The tag that `publish.yml` pushes with the workflow's token starts no other workflow,
-so `docker.yml` follows that workflow's runs by `workflow_run` and reads a run's jobs with
-`actions: read`. `tests/test_docker.py` runs each step's script against stubs of `docker`,
-`gh`, `git` and `curl` and reads the file (https://github.com/xippios/xippios-mcp/issues/38).
+bearer endpoints, every read tool set of `all` on one and its two write ones on the other,
+written in the step with a random token of the run for each, and expects `401` with the
+bearer's challenge from each for a request without the token. `publish`, the one step with
+an `if:`, runs for a release alone: it logs in to `ghcr.io` with the job's own token on
+standard input, pushes the one tag and logs out. The tag that `publish.yml` pushes with the
+workflow's token starts no other workflow, so `docker.yml` follows that workflow's runs by
+`workflow_run` and reads a run's jobs with `actions: read`. `tests/test_docker.py` runs each
+step's script against stubs of `docker`, `gh`, `git` and `curl` and reads the file
+(https://github.com/xippios/xippios-mcp/issues/38).
 
 ### Core's names
 
@@ -179,11 +180,13 @@ Core's plugin keeps the run offline (sdk-core ADR-0035): it refuses the network 
 test not marked `network` or `live`, so nothing reaches an upstream though the sources of
 `all` are installed. The tests serve the invented sources of `tests/example`, which send
 no request, so they wait for no real source (ADR-0001, decision 6). `tests/test_sources.py`
-serves the three sources of `all` from the releases the lock pins: it fails where one is
+serves the twelve sources of `all` from the releases the lock pins: it fails where one is
 not installed, `uv sync --all-extras` installs them, and each of its calls is one that
 the source answers or refuses before any request, counted at httpcore's pools and by
-CPython's socket audit events. `tests/conftest.py` sets the example's ceiling back to its
-Python value after each test: an endpoint that the host builds applies the example's
+CPython's socket audit events. A new extra adds its call to `CALLS` there, its row to the
+README's table and its tool sets to the smoke config of `docker.yml`, and a test fails until
+it does. `tests/conftest.py` sets the example's ceiling back to its Python value after each
+test: an endpoint that the host builds applies the example's
 option hook at its default, which sets the ceiling of the whole process to 5. The host has
 no live tests and no `live.yml`: the packages' own live runs cover their tasks, so a pull
 request of the host counts its live calls as `none`.

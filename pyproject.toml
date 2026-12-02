@@ -28,17 +28,35 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# One extra per source package with a >= floor at its first release on core 0.5, and `all`
-# their union (sdk-core ADR-0026 decision 9). 0.2.0 lists the three sources that proved core
-# 0.5.0 with the host; the next release lists all twelve. xippios-usda-fas comes with
-# xippios-usda-esr, as its dependency, and is no package the host serves.
-faostat = ["xippios-faostat>=0.3.0"]
+# One extra per source package of the family with a >= floor at its first release on core
+# 0.5, and `all` their union (sdk-core ADR-0026 decision 9). xippios-usda-fas comes with
+# xippios-usda-esr, xippios-usda-gats and xippios-usda-psd, as their dependency, and is no
+# package the host serves.
 cashctrl = ["xippios-cashctrl>=0.6.0"]
+comtrade = ["xippios-comtrade>=0.4.0"]
+eurostat = ["xippios-eurostat>=0.4.0"]
+faostat = ["xippios-faostat>=0.3.0"]
+google-mail = ["xippios-google-mail>=0.3.0"]
+usda-esmis = ["xippios-usda-esmis>=0.4.0"]
 usda-esr = ["xippios-usda-esr>=0.4.0"]
+usda-gats = ["xippios-usda-gats>=0.4.0"]
+usda-nass = ["xippios-usda-nass>=0.4.0"]
+usda-psd = ["xippios-usda-psd>=0.5.0"]
+usda-wasde = ["xippios-usda-wasde>=0.3.0"]
+x = ["xippios-x>=0.3.0"]
 all = [
-  "xippios-faostat>=0.3.0",
   "xippios-cashctrl>=0.6.0",
+  "xippios-comtrade>=0.4.0",
+  "xippios-eurostat>=0.4.0",
+  "xippios-faostat>=0.3.0",
+  "xippios-google-mail>=0.3.0",
+  "xippios-usda-esmis>=0.4.0",
   "xippios-usda-esr>=0.4.0",
+  "xippios-usda-gats>=0.4.0",
+  "xippios-usda-nass>=0.4.0",
+  "xippios-usda-psd>=0.5.0",
+  "xippios-usda-wasde>=0.3.0",
+  "xippios-x>=0.3.0",
 ]
 
 [project.scripts]
