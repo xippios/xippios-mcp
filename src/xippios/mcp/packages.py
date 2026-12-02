@@ -83,7 +83,7 @@ class Package:
 
         Args:
             include: The only tasks to keep, e.g. ``frozenset({"get_data"})``.
-            exclude: The tasks to leave out, e.g. ``frozenset({"get_counts"})``.
+            exclude: The tasks to leave out, e.g. ``frozenset({"count_data"})``.
 
         Raises:
             ConfigError: A name is no task of the tool set, which names a task of
