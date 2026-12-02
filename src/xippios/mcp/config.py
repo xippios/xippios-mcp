@@ -296,7 +296,7 @@ def _lists(path: Path, key: list[str], value: Any, slugs: list[str]) -> dict[str
         raise refusal(
             path,
             key,
-            'must be a table of task names by package, e.g. { usda-nass = ["get_counts"] }',
+            'must be a table of task names by package, e.g. { usda-nass = ["count_data"] }',
         )
     lists: dict[str, frozenset[str]] = {}
     for slug, names in value.items():
@@ -308,7 +308,7 @@ def _lists(path: Path, key: list[str], value: Any, slugs: list[str]) -> dict[str
                 f"{', '.join(slugs)}",
             )
         if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
-            raise refusal(path, [*key, slug], 'must be a list of task names, e.g. ["get_counts"]')
+            raise refusal(path, [*key, slug], 'must be a list of task names, e.g. ["count_data"]')
         if not names:
             problem = (
                 "includes no task; leave the package out instead"
