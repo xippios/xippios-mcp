@@ -4,6 +4,94 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: breaking changes bump the minor).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+
+- Each release publishes the host's image to the GitHub Container Registry, tagged with its
+  version alone and no `latest`, so an operator pulls `ghcr.io/xippios/xippios-mcp:0.2.0`
+  where 0.1.0 had the image built from a checkout. The image carries the labels
+  `org.opencontainers.image.source`, `.version` and `.revision`, which name the repository,
+  the version and the commit that the release tagged.
+  (https://github.com/xippios/xippios-mcp/issues/38)
+- The host serves sdk-faostat, sdk-cashctrl and sdk-usda-esr as their own servers serve them,
+  which a test proves wherever they are installed beside it: each loads by its `build()`, and
+  every endpoint of them lists the tools under the names and with the input schemas of the
+  source's own server. A dated report under `docs/reports/` records a run of it on
+  xippios-core 0.5.0 before its release, with one call of each source during which the run
+  counted no request.
+  (https://github.com/xippios/xippios-mcp/issues/28)
+
+### Changed
+
+- The refusals of a malformed `include` or `exclude` table give `count_data` as their example
+  of a task name, where they gave `get_counts`. sdk-usda-nass 0.4.0, its first release on
+  core 0.5, renamed that task with no alias, so a list that still names `get_counts` is
+  refused as naming no task of `usda-nass`.
+  (https://github.com/xippios/xippios-mcp/issues/44,
+  https://github.com/xippios/sdk-usda-nass/pull/97)
+- The refusal of a group that mixes read and write servers cites
+  `sdk-core ADR-0026, decision 4`, where it cited `ADR-0026, decision 4`, which read as a
+  record of the host's own. A bare `ADR-NNNN` names a record of the host's `docs/adr/` alone,
+  in the code and its messages.
+  (https://github.com/xippios/xippios-mcp/issues/18)
+- The host is a render of sdk-template v0.5.0's general shape, where 0.1.0 was scaffolded by
+  hand, so a template release reaches it by `copier update`: its CI, release train, changelog
+  fragments under `changelog/`, decision records under `docs/adr/` with their index, dated
+  reports under `docs/reports/`, the organization's checks and `/release-prep` are the
+  template's, and the image builds in a workflow of the host's own, `docker.yml`. The README
+  lists the documents the host follows under `## Documents` and says what each workflow does
+  under `## Workflows`, and `.claude/settings.json` allows no push, no pull request and no
+  merge. The host depends on `xippios-core[mcp]~=0.5.0`, is updated to sdk-template v0.5.0
+  and applies conventions 1.30.
+  (https://github.com/xippios/sdk-template/releases/tag/v0.5.0,
+  https://github.com/xippios/xippios-mcp/issues/16,
+  https://github.com/xippios/xippios-mcp/issues/25)
+- `.github/CODEOWNERS` gives the workflows, the agent instructions in `CLAUDE.md` and
+  `.claude/`, and `pyproject.toml` an owner, so a change to them needs the owner's review.
+  (https://github.com/xippios/xippios-mcp/pull/12)
+
+### Removed
+
+- The workflow `gates.yml` is gone: it called two checks of a repository that no longer
+  exists and failed at its start on every pull request. `conventions.yml` and
+  `adr-index.yml` call the organization's checks in its place, the `ci` check accepts a
+  fragment under `changelog/` as the entry, and the pull request template asks what a change
+  was checked against.
+  (https://github.com/xippios/xippios-mcp/issues/13,
+  https://github.com/xippios/xippios-mcp/issues/15)
+
+### Breaking
+
+- `xippios-mcp[faostat]`, `[cashctrl]` and `[usda-esr]` install the three sources that proved
+  xippios-core 0.5.0 with the host, each from its first release on core 0.5 (`>=0.3.0`,
+  `>=0.6.0` and `>=0.4.0`), and `all` installs the three, where 0.1.0 named nine extras on
+  core 0.3: `comtrade`, `eurostat`, `usda-esmis`, `usda-gats`, `usda-nass` and `usda-psd`
+  have no extra until the next release lists all twelve sources. The image installs `all`
+  from `uv.lock` and serves the three. sdk-usda-esr brings `xippios-usda-fas` as its
+  dependency, of which the host serves nothing.
+  (https://github.com/xippios/xippios-mcp/issues/32)
+- A call over a source's own MCP ceiling is refused through the host, where 0.1.0 served it:
+  an endpoint applies each package's option hooks with the defaults that the package's entry
+  point parses from an empty command line, so a `usda-nass` split of a twelfth year and a
+  `usda-gats` series of a 25th month are refused, where 0.1.0 served the 20 years and 60
+  months of their Python APIs. An endpoint of one package shows that package's instructions
+  and version with an include or exclude list too, and a group's instructions give each
+  package's own under a heading of its slug. A hook that refuses its defaults stops the host
+  with exit status 2, naming the file, the endpoint and the package.
+  (ADR-0001, https://github.com/xippios/xippios-mcp/issues/27,
+  https://github.com/xippios/sdk-core/issues/485)
+- The host adopts xippios-core 0.5.0 (`~=0.5.0`) and applies conventions 1.30, and serves
+  each package from its tool set, `<path>.mcp.build()` or `mcp_write.build()` for
+  `<slug>:write`, so it serves the sources released on core 0.5 and none before. Every
+  endpoint builds a server of its own, one package alone with the package's instructions
+  and version, and an `auth = "none"` endpoint whose package writes or holds its read
+  server to loopback is served on loopback unless `allow_remote = true`. An installed package whose slug is lower-case letters and
+  digits joined by hyphens is served, and in a group one source's key name no longer turns
+  another source's data into `REDACTED`.
+  (ADR-0001, https://github.com/xippios/sdk-core/issues/476,
+  https://github.com/xippios/sdk-core/issues/485)
+
 ## [0.1.0] - 2026-10-29
 
 The first release of xippios-mcp, the self-hosted MCP host of the xippios SDK family. It
