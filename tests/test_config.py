@@ -12,7 +12,7 @@ SAMPLE = Path(__file__).resolve().parents[1] / "docs" / "host.example.toml"
 GOOD = """
 [endpoints.agriculture]
 packages = ["usda-nass", "usda-psd"]
-exclude = { usda-nass = ["get_counts"] }
+exclude = { usda-nass = ["count_data"] }
 token_env = "XIPPIOS_MCP_AGRICULTURE_TOKEN"
 
 [endpoints.trade]
@@ -53,7 +53,7 @@ def test_a_good_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     agriculture = config.endpoints["agriculture"]
     assert agriculture.name == "agriculture"
     assert agriculture.packages == (PackageRef("usda-nass"), PackageRef("usda-psd"))
-    assert dict(agriculture.exclude) == {"usda-nass": frozenset({"get_counts"})}
+    assert dict(agriculture.exclude) == {"usda-nass": frozenset({"count_data"})}
     assert dict(agriculture.include) == {}
     assert agriculture.auth == "bearer"
     assert agriculture.token_env == "XIPPIOS_MCP_AGRICULTURE_TOKEN"
@@ -225,7 +225,7 @@ REFUSALS = [
         "include and exclude for one package",
         _endpoint(
             f'{NASS}\ninclude = {{ usda-nass = ["get_data"] }}\n'
-            'exclude = { usda-nass = ["get_counts"] }'
+            'exclude = { usda-nass = ["count_data"] }'
         ),
         "endpoints.agriculture.include.usda-nass",
         "include and exclude both name this package",
@@ -247,15 +247,15 @@ REFUSALS = [
     ),
     (
         "lists that are no table",
-        _endpoint(f'{NASS}\nexclude = ["get_counts"]'),
+        _endpoint(f'{NASS}\nexclude = ["count_data"]'),
         "endpoints.agriculture.exclude",
-        "must be a table of task names by package",
+        'must be a table of task names by package, e.g. { usda-nass = ["count_data"] }',
     ),
     (
         "a list that is no list",
-        _endpoint(f'{NASS}\nexclude = {{ usda-nass = "get_counts" }}'),
+        _endpoint(f'{NASS}\nexclude = {{ usda-nass = "count_data" }}'),
         "endpoints.agriculture.exclude.usda-nass",
-        "must be a list of task names",
+        'must be a list of task names, e.g. ["count_data"]',
     ),
     (
         "a list of no strings",
@@ -277,9 +277,9 @@ REFUSALS = [
     ),
     (
         "a task named twice in a list",
-        _endpoint(f'{NASS}\nexclude = {{ usda-nass = ["get_counts", "get_counts"] }}'),
+        _endpoint(f'{NASS}\nexclude = {{ usda-nass = ["count_data", "count_data"] }}'),
         "endpoints.agriculture.exclude.usda-nass",
-        "get_counts: named twice",
+        "count_data: named twice",
     ),
     (
         "an unknown auth",
