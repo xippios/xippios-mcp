@@ -19,6 +19,8 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
+from xippios.mcp.config import load_config
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DOCKER = WORKFLOWS / "docker.yml"
@@ -288,6 +290,29 @@ def test_the_smoke_step_expects_the_bearers_401_and_removes_its_container(
     assert docker[1][-1] == "xippios-mcp:ci"
     assert docker[-2:] == [["logs", "xippios-mcp-smoke"], ["rm", "--force", "xippios-mcp-smoke"]]
     assert len([call for call in smoked.calls if call[0] == "curl"]) == (2 if passes else 1)
+
+
+def test_the_smoke_step_serves_every_tool_set_of_all_behind_a_bearer(tmp_path: Path) -> None:
+    """The read tool sets of ``all`` on one endpoint and its write ones on another.
+
+    The host answers once it has built every endpoint, so the step's ``401`` tells that the image
+    holds each of them. Each token is the run's own, masked in its log and passed by its name.
+    """
+    smoked = _run("smoke", tmp_path)
+    endpoints = load_config(tmp_path / "smoke" / "host.toml").endpoints
+    with (ROOT / "pyproject.toml").open("rb") as file:
+        extras = tomllib.load(file)["project"]["optional-dependencies"]
+    assert {name: list(map(str, served.packages)) for name, served in endpoints.items()} == {
+        "all-read": [extra for extra in extras if extra != "all"],
+        "all-write": ["cashctrl:write", "google-mail:write"],
+    }
+    [serve] = [call for call in smoked.calls if call[:3] == ["docker", "run", "--detach"]]
+    assert _values(serve, "--env") == [served.token_env for served in endpoints.values()]
+    asked = [call[-1] for call in smoked.calls if call[0] == "curl"]
+    assert asked == [f"http://127.0.0.1:8000/{name}/mcp" for name in endpoints]
+    tokens = re.findall(r"^::add-mask::([0-9a-f]{64})$", smoked.stdout, re.MULTILINE)
+    assert len(set(tokens)) == len(endpoints)
+    assert not [call for call in smoked.calls if any(token in "\t".join(call) for token in tokens)]
 
 
 def test_the_workflow_runs_after_publish_on_its_commit_with_the_jobs_token() -> None:
