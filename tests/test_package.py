@@ -113,17 +113,32 @@ def test_all_is_the_union_of_the_extras(project: dict[str, Any]) -> None:
     assert set(every) == union
 
 
-# The extras of 0.2.0: the three sources that proved core 0.5.0 with the host, by the
-# maintainer's decision of 2026-11-24. A later release lists all twelve.
+# The extras: every source of the family (the maintainer's decision of 2026-11-24).
 
-FLOORS = {"faostat": "0.3.0", "cashctrl": "0.6.0", "usda-esr": "0.4.0"}
-"""Each proving source's first release on core 0.5, as PyPI holds it: its extra's floor."""
+FLOORS = {
+    "cashctrl": "0.6.0",
+    "comtrade": "0.4.0",
+    "eurostat": "0.4.0",
+    "faostat": "0.3.0",
+    "google-mail": "0.3.0",
+    "usda-esmis": "0.4.0",
+    "usda-esr": "0.4.0",
+    "usda-gats": "0.4.0",
+    "usda-nass": "0.4.0",
+    "usda-psd": "0.5.0",
+    "usda-wasde": "0.3.0",
+    "x": "0.3.0",
+}
+"""Each source's first release on core 0.5, as PyPI holds it: its extra's floor."""
 SHARED = "xippios-usda-fas"
-"""The shared package that sdk-usda-esr depends on, which the host neither names nor loads."""
+"""The package that the sources of USDA's Foreign Agricultural Service share.
+
+The three of ``SHARERS`` depend on it, and the host neither names nor loads it."""
+SHARERS = {"xippios-usda-esr", "xippios-usda-gats", "xippios-usda-psd"}
 PYPI = {"registry": "https://pypi.org/simple"}
 
 
-def test_the_extras_are_the_proving_sources_at_their_floors(project: dict[str, Any]) -> None:
+def test_the_extras_are_the_twelve_sources_at_their_floors(project: dict[str, Any]) -> None:
     extras: dict[str, list[str]] = project["project"]["optional-dependencies"]
     sources = {name: specs for name, specs in extras.items() if name != "all"}
     assert sources == {name: [f"xippios-{name}>={floor}"] for name, floor in FLOORS.items()}
@@ -139,7 +154,7 @@ def _locked() -> dict[str, list[dict[str, Any]]]:
     return locked
 
 
-def test_the_lock_resolves_the_proving_sources_from_pypi_on_one_core_minor(
+def test_the_lock_resolves_the_sources_from_pypi_on_one_core_minor(
     project: dict[str, Any],
 ) -> None:
     """Every package comes from PyPI at one version, the sources above their floors.
@@ -170,7 +185,7 @@ def test_the_lock_resolves_the_proving_sources_from_pypi_on_one_core_minor(
     assert elsewhere == set()
 
 
-def test_the_shared_package_comes_with_usda_esr_alone() -> None:
+def test_the_shared_package_comes_with_the_three_sources_that_share_it_alone() -> None:
     locked = _locked()
     [shared] = locked[SHARED]
     assert shared["source"] == PYPI
@@ -181,7 +196,7 @@ def test_the_shared_package_comes_with_usda_esr_alone() -> None:
         for dependency in entry.get("dependencies", [])
         if dependency["name"] == SHARED
     }
-    assert dependents == {"xippios-usda-esr"}
+    assert dependents == SHARERS
 
 
 def test_entry_point(project: dict[str, Any]) -> None:

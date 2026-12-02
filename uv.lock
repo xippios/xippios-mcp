@@ -1007,6 +1007,15 @@ crypto = [
 ]
 
 [[package]]
+name = "pypdf"
+version = "7.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/7b/5dff016bef001c3556c5fdd7645ec80251b78bb496b049d2ab9ec497b087/pypdf-7.2.0.tar.gz", hash = "sha256:b2c637b6f0be3def1f762fd8be20118736bafdffc75badab80db003d7a9ed110", size = 7253070, upload-time = "2026-11-26T15:38:53.825Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/b5/36b52010264f40f35fcd469f62586c0d88753c16682f2e156c42347f884b/pypdf-7.2.0-py3-none-any.whl", hash = "sha256:5edb9b033dd55cecead9303370e6854c1a3b979669bde1c46024cde0228405b1", size = 428449, upload-time = "2026-11-26T15:38:52.262Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1389,16 +1398,28 @@ wheels = [
 ]
 
 [[package]]
+name = "xippios-comtrade"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/69/00/8436be91463b9b918ec214dcad82dfc7197d3c1fe358e42eb35d524ba453/xippios_comtrade-0.4.0.tar.gz", hash = "sha256:67245075b180190d965a20d30b09f7a49d12a38fe7ede7dc34da731b395aa69a", size = 164227, upload-time = "2026-11-28T11:53:11.516Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5a/0e/5b467c416e908bffa968e68c400f8999f3def32d0368368e0613153d7074/xippios_comtrade-0.4.0-py3-none-any.whl", hash = "sha256:de252886e151f2e5c64058a92fa321916b0c8bfbf52b6a264e2e4c0fb6070147", size = 104434, upload-time = "2026-11-28T11:53:10.146Z" },
+]
+
+[[package]]
 name = "xippios-core"
-version = "0.5.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/2e/3558ab4a8797125e6e38a2b5aaec7a87c99804770a31c51fda32278cffbf/xippios_core-0.5.0.tar.gz", hash = "sha256:1fcf19d1e06d257bfc300d145e33ea77dc7d7980ed2859d0fbea592ddfb02884", size = 992440, upload-time = "2026-11-25T18:31:04.597Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a7/41/8e983538d11a64facac825d5811717e3d7c6574d7b0ba541cae0176d2a56/xippios_core-0.5.1.tar.gz", hash = "sha256:2d1383168034381064a1862a2039ac690d8143ba30c4d79afa41a4f342509f71", size = 995026, upload-time = "2026-12-02T14:30:06.589Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/51/71ace202ce5bb078ab96d0b68838b911949e0a5457a77488d25f2a7a41db/xippios_core-0.5.0-py3-none-any.whl", hash = "sha256:0aba40c76a21b8cb60fb2c973339fbd75ed20011dc619816d05dd9accd01811a", size = 290139, upload-time = "2026-11-25T18:31:03.107Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/c2/699e193daf3031c4454e1d35739ffcdc83f03124a45e1c9c1d42ab7059ba/xippios_core-0.5.1-py3-none-any.whl", hash = "sha256:738e0446f33e9fa416b8179eb5aa60114b7eab93e463a48c059a53614ffafc9c", size = 290138, upload-time = "2026-12-02T14:30:04.978Z" },
 ]
 
 [package.optional-dependencies]
@@ -1414,6 +1435,18 @@ testing = [
 ]
 
 [[package]]
+name = "xippios-eurostat"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a5/94/27acb84e0d045d182f817da2afabce22f977c084e7aac90b3ec097438f16/xippios_eurostat-0.4.0.tar.gz", hash = "sha256:e842e754e1d05d314656f73207210f2ebc189228671b4b4ede7251807437ee9e", size = 1208564, upload-time = "2026-11-28T11:53:14.561Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/67/bd/69dfe63b8ab68f24ac5cfc3e8c2204424b0ddd6e2c1673f7ecc2c240d7b6/xippios_eurostat-0.4.0-py3-none-any.whl", hash = "sha256:27e6c39abcf7ca06403a8b8214a66eb031c9634cd700b4346c48d870660b12f4", size = 1195874, upload-time = "2026-11-28T11:53:13.114Z" },
+]
+
+[[package]]
 name = "xippios-faostat"
 version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1423,6 +1456,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/40/d5/dd87c166f16417ca8de78c41665e13184e7e775d91c3f9eed5d035f84fe2/xippios_faostat-0.3.0.tar.gz", hash = "sha256:dadd0da252957bf08bb9abe2aa4f1796f492e4ee5ceed1c7d5bbe36008c0f443", size = 126901, upload-time = "2026-11-26T04:12:50.997Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7c/a8/f1135225e786f5d5d0cd69583bf140cecfd95d8bc67effa7acb00a1a68e5/xippios_faostat-0.3.0-py3-none-any.whl", hash = "sha256:122cc08bc9008078373164faabc6b0bad3d4e1cc454ae800334b47bc04d3642c", size = 95159, upload-time = "2026-11-26T04:12:49.637Z" },
+]
+
+[[package]]
+name = "xippios-google-mail"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/0d/d54e2c252ab222cb0cae4011ebe7f9515197fc4174d1ab0aefb3bd21e762/xippios_google_mail-0.3.0.tar.gz", hash = "sha256:3220528b8c36d01fde96a6fc9590d6593b90c8740aaad1f829af0b8925c0a129", size = 158981, upload-time = "2026-12-02T15:50:34.79Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/70/da/2be943cdaa6eb1e08cf1b91811faaef864e7af8fd9b87a001ec73cdbed70/xippios_google_mail-0.3.0-py3-none-any.whl", hash = "sha256:a8acb4f039a97d8ec20579b25f7c527507c046f54db1d9cfe2d211778552c992", size = 71407, upload-time = "2026-12-02T15:50:33.299Z" },
 ]
 
 [[package]]
@@ -1439,17 +1484,53 @@ dependencies = [
 [package.optional-dependencies]
 all = [
     { name = "xippios-cashctrl" },
+    { name = "xippios-comtrade" },
+    { name = "xippios-eurostat" },
     { name = "xippios-faostat" },
+    { name = "xippios-google-mail" },
+    { name = "xippios-usda-esmis" },
     { name = "xippios-usda-esr" },
+    { name = "xippios-usda-gats" },
+    { name = "xippios-usda-nass" },
+    { name = "xippios-usda-psd" },
+    { name = "xippios-usda-wasde" },
+    { name = "xippios-x" },
 ]
 cashctrl = [
     { name = "xippios-cashctrl" },
 ]
+comtrade = [
+    { name = "xippios-comtrade" },
+]
+eurostat = [
+    { name = "xippios-eurostat" },
+]
 faostat = [
     { name = "xippios-faostat" },
 ]
+google-mail = [
+    { name = "xippios-google-mail" },
+]
+usda-esmis = [
+    { name = "xippios-usda-esmis" },
+]
 usda-esr = [
     { name = "xippios-usda-esr" },
+]
+usda-gats = [
+    { name = "xippios-usda-gats" },
+]
+usda-nass = [
+    { name = "xippios-usda-nass" },
+]
+usda-psd = [
+    { name = "xippios-usda-psd" },
+]
+usda-wasde = [
+    { name = "xippios-usda-wasde" },
+]
+x = [
+    { name = "xippios-x" },
 ]
 
 [package.dev-dependencies]
@@ -1472,13 +1553,31 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "xippios-cashctrl", marker = "extra == 'all'", specifier = ">=0.6.0" },
     { name = "xippios-cashctrl", marker = "extra == 'cashctrl'", specifier = ">=0.6.0" },
+    { name = "xippios-comtrade", marker = "extra == 'all'", specifier = ">=0.4.0" },
+    { name = "xippios-comtrade", marker = "extra == 'comtrade'", specifier = ">=0.4.0" },
     { name = "xippios-core", extras = ["mcp"], specifier = "~=0.5.0" },
+    { name = "xippios-eurostat", marker = "extra == 'all'", specifier = ">=0.4.0" },
+    { name = "xippios-eurostat", marker = "extra == 'eurostat'", specifier = ">=0.4.0" },
     { name = "xippios-faostat", marker = "extra == 'all'", specifier = ">=0.3.0" },
     { name = "xippios-faostat", marker = "extra == 'faostat'", specifier = ">=0.3.0" },
+    { name = "xippios-google-mail", marker = "extra == 'all'", specifier = ">=0.3.0" },
+    { name = "xippios-google-mail", marker = "extra == 'google-mail'", specifier = ">=0.3.0" },
+    { name = "xippios-usda-esmis", marker = "extra == 'all'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-esmis", marker = "extra == 'usda-esmis'", specifier = ">=0.4.0" },
     { name = "xippios-usda-esr", marker = "extra == 'all'", specifier = ">=0.4.0" },
     { name = "xippios-usda-esr", marker = "extra == 'usda-esr'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-gats", marker = "extra == 'all'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-gats", marker = "extra == 'usda-gats'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-nass", marker = "extra == 'all'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-nass", marker = "extra == 'usda-nass'", specifier = ">=0.4.0" },
+    { name = "xippios-usda-psd", marker = "extra == 'all'", specifier = ">=0.5.0" },
+    { name = "xippios-usda-psd", marker = "extra == 'usda-psd'", specifier = ">=0.5.0" },
+    { name = "xippios-usda-wasde", marker = "extra == 'all'", specifier = ">=0.3.0" },
+    { name = "xippios-usda-wasde", marker = "extra == 'usda-wasde'", specifier = ">=0.3.0" },
+    { name = "xippios-x", marker = "extra == 'all'", specifier = ">=0.3.0" },
+    { name = "xippios-x", marker = "extra == 'x'", specifier = ">=0.3.0" },
 ]
-provides-extras = ["faostat", "cashctrl", "usda-esr", "all"]
+provides-extras = ["cashctrl", "comtrade", "eurostat", "faostat", "google-mail", "usda-esmis", "usda-esr", "usda-gats", "usda-nass", "usda-psd", "usda-wasde", "x", "all"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1491,6 +1590,18 @@ dev = [
     { name = "respx", specifier = ">=0.22" },
     { name = "ruff", specifier = "==0.17.1" },
     { name = "xippios-core", extras = ["testing"], specifier = "~=0.5.0" },
+]
+
+[[package]]
+name = "xippios-usda-esmis"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/47/a2/999beb58540f6ee93a208123c54d13183fdc56f5007b5f80e96356152cc9/xippios_usda_esmis-0.4.0.tar.gz", hash = "sha256:9708c96bb3d299ac10a9dc46bd90ecc55276838f11d470cf7b8f077946b9126e", size = 132289, upload-time = "2026-11-28T21:53:42.182Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c8/bc/bdbb5fdc44e98947336c57aaa60b463d4ba0151d8860f9c4c40ab838a9ed/xippios_usda_esmis-0.4.0-py3-none-any.whl", hash = "sha256:ade28d45ed8c83c55fee0fc796022db337a901d349411bc9fa894f0445a7530e", size = 125624, upload-time = "2026-11-28T21:53:40.693Z" },
 ]
 
 [[package]]
@@ -1516,4 +1627,78 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/13/bb/e0e76447c2d56d8f27f6ad41400f661ee35c52cfce131f6bd39868b64013/xippios_usda_fas-0.1.0.tar.gz", hash = "sha256:189d6325fb39e138e9d126f4dd3b4102ba8af41a2206ab139726a85979178f07", size = 25581, upload-time = "2026-11-26T08:29:58.619Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/78/14/e1100a004daa45504b0d8ecb11491812c53425c9239d4a8705f339b6c789/xippios_usda_fas-0.1.0-py3-none-any.whl", hash = "sha256:4d4a53a4b16e560793fd87131eef8990b4d9c2cbeb534eda6cb710a6d32acc90", size = 23279, upload-time = "2026-11-26T08:29:57.232Z" },
+]
+
+[[package]]
+name = "xippios-usda-gats"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+    { name = "xippios-usda-fas" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fa/fb/caf9ece1c0d1c9aa3919b9305cb61b7f75fc090af4358352fb6c8e3c4272/xippios_usda_gats-0.4.0.tar.gz", hash = "sha256:a5067e2f301a702f9272511404b74d1e1851d3d5de20d01e6ab59dede3d7553f", size = 188888, upload-time = "2026-11-28T04:36:27.496Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/72/b8/17683f0b7ac29f2025c501b9706ce910935a516a3ae1c51a3ab5ffda1bea/xippios_usda_gats-0.4.0-py3-none-any.whl", hash = "sha256:b6cd85da5aa21b05e75b2380fd38c1a3a1e282637d8f54bfcd48865f76d5fe5a", size = 181200, upload-time = "2026-11-28T04:36:25.962Z" },
+]
+
+[[package]]
+name = "xippios-usda-nass"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/69/b2/535da612102aa0d6981ab04b7c0d514c229ca91f3d2baa55f63a480e5554/xippios_usda_nass-0.4.0.tar.gz", hash = "sha256:76d9c90c65cb164cc9a69647e39ae0ebbd2811df57ccfab64b629db465a752a1", size = 67766, upload-time = "2026-12-02T08:49:19.166Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/37/64/100379892b798bd8108a2412d701ae29c02bb696ec8b49878d3f614883c2/xippios_usda_nass-0.4.0-py3-none-any.whl", hash = "sha256:9fdaaa72daf902f73962dc050819857a94389b098f2449cae492b2decdaa4f2f", size = 49962, upload-time = "2026-12-02T08:49:17.969Z" },
+]
+
+[[package]]
+name = "xippios-usda-psd"
+version = "0.5.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+    { name = "xippios-usda-fas" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f6/54/dfe44d4ed2be944519e1afcbaf4109512de7d32c6eea8f3f0d9f291a5dd3/xippios_usda_psd-0.5.0.tar.gz", hash = "sha256:ecaeb8742e16ae2b0a4ad08e276410f2d41f1a052de77f77f05da9350afc3185", size = 62467, upload-time = "2026-11-28T05:17:09.076Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/24/3f/f35493120db818056e461b134de5605de62d79dd68566c14e85710e09431/xippios_usda_psd-0.5.0-py3-none-any.whl", hash = "sha256:dc5465070a6fcb4d167d91d38a7fc5dcc32f31fa05988441c038dd11f5cd8534", size = 54634, upload-time = "2026-11-28T05:17:08.034Z" },
+]
+
+[[package]]
+name = "xippios-usda-wasde"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pypdf" },
+    { name = "xippios-core" },
+    { name = "xippios-usda-esmis" },
+    { name = "xlrd" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5a/68/542bacbfbeea15630481081158a72dcdd417f2dd7510f0b53b0f66e8ff7c/xippios_usda_wasde-0.3.0.tar.gz", hash = "sha256:afb504466684919f7310f6dd1bbf215faa1dff59aebbaa52f657ce825c13c43c", size = 147987, upload-time = "2026-12-02T15:50:39.585Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9c/fb/e421fc73493b42ceb11a740a43f689107fcac9c30f12d5d4637f58acae3c/xippios_usda_wasde-0.3.0-py3-none-any.whl", hash = "sha256:ea71a51bbfc2e759f507db02940ef0301faae905aa134791d349e8b02714e022", size = 45462, upload-time = "2026-12-02T15:50:38.559Z" },
+]
+
+[[package]]
+name = "xippios-x"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "xippios-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/44/ad1380352e6347ea2a4b42c6174bafecf45e7bffaf11e757105ce44c12ca/xippios_x-0.3.0.tar.gz", hash = "sha256:7e667f96f53ad0a9046edb62d9c7b4c3600cf43833eafba165c81cadd25124ee", size = 216896, upload-time = "2026-12-02T16:26:14.586Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/86/42041f8ea4f7c542a5a5d444666ec4be6fc264c7ba95adeb545a2148975b/xippios_x-0.3.0-py3-none-any.whl", hash = "sha256:8b9dd23e4fec586130289975c8c594c14902ca0cbbed1ae48ccf008d918e18d6", size = 52860, upload-time = "2026-12-02T16:26:13.261Z" },
+]
+
+[[package]]
+name = "xlrd"
+version = "2.0.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/07/5a/377161c2d3538d1990d7af382c79f3b2372e880b65de21b01b1a2b78691e/xlrd-2.0.2.tar.gz", hash = "sha256:08b5e25de58f21ce71dc7db3b3b8106c1fa776f3024c54e45b45b374e89234c9", size = 100167, upload-time = "2025-06-14T08:46:39.039Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1a/62/c8d562e7766786ba6587d09c5a8ba9f718ed3fa8af7f4553e8f91c36f302/xlrd-2.0.2-py2.py3-none-any.whl", hash = "sha256:ea762c3d29f4cca48d82df517b6d89fbce4db3107f9d78713e48cd321d5c9aa9", size = 96555, upload-time = "2025-06-14T08:46:37.766Z" },
 ]

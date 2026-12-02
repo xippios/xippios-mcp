@@ -25,40 +25,50 @@ uv add 'xippios-mcp[all]'         # the host and every package of the table belo
 
 The host runs on `xippios-core` 0.5 and serves every source package of the family that
 is installed beside it and released on that core minor: a package is named by its slug,
-`usda-nass`, and imported as `xippios.usda.nass`. Its extras are the three sources that
-proved core 0.5.0 with the host, where 0.1.0 named nine on core 0.3, and the next release
-lists all twelve sources of the family. Each extra takes a lower bound alone, at the
-source's first release on core 0.5, so the host installs each at its latest release on
-that minor, and `all` installs the three.
+`usda-nass`, and imported as `xippios.usda.nass`. The host has an extra for each of the
+twelve sources of the family. Each extra takes a lower bound alone, at the source's first
+release on core 0.5, so the host installs each at its latest release on that minor, and
+`all` installs the twelve.
 
 | Extra | Distribution | Lower bound | Servers | Tools |
 | --- | --- | --- | --- | --- |
 | `cashctrl` | `xippios-cashctrl` | `>=0.6.0` | read and write | 25 read, 14 write |
+| `comtrade` | `xippios-comtrade` | `>=0.4.0` | read | 14 |
+| `eurostat` | `xippios-eurostat` | `>=0.4.0` | read | 3 |
 | `faostat` | `xippios-faostat` | `>=0.3.0` | read | 7 |
+| `google-mail` | `xippios-google-mail` | `>=0.3.0` | read and write | 7 read, 5 write |
+| `usda-esmis` | `xippios-usda-esmis` | `>=0.4.0` | read | 7 |
 | `usda-esr` | `xippios-usda-esr` | `>=0.4.0` | read | 7 |
+| `usda-gats` | `xippios-usda-gats` | `>=0.4.0` | read | 20 |
+| `usda-nass` | `xippios-usda-nass` | `>=0.4.0` | read | 3 |
+| `usda-psd` | `xippios-usda-psd` | `>=0.5.0` | read | 9 |
+| `usda-wasde` | `xippios-usda-wasde` | `>=0.3.0` | read | 6 |
+| `x` | `xippios-x` | `>=0.3.0` | read | 6 |
 
 The tools of a package are those of its tool set, what its `mcp.build()` returns
 (`mcp_write.build()` for a write server): its tasks less its `BULK_TASKS`, which are
 Python-only, each with its own result cap, counted at the version of the lower bound; a
-later release may add tools. Another source released on core 0.5 is served once it is
-installed beside the host, with no extra of its own. `xippios-usda-esr` brings
+later release may add tools. A group of the twelve read tool sets lists 114 tools, so an
+endpoint serves a client best with the packages that it needs.
+
+Another source released on core 0.5 is served once it is installed beside the host, with no
+extra of its own. `xippios-usda-esr`, `xippios-usda-gats` and `xippios-usda-psd` bring
 `xippios-usda-fas`, the code that the sources of USDA's Foreign Agricultural Service share,
-as its dependency: it runs no server, so the host serves nothing of it, and an endpoint
+as their dependency: it runs no server, so the host serves nothing of it, and an endpoint
 that names `usda-fas` is refused.
 
-Before their releases the host served the three from their commits on core 0.5.0's
-candidate, as
-[the report of 2026-11-25](https://github.com/xippios/xippios-mcp/blob/main/docs/reports/2026-11-25-the-host-serves-the-three-proving-sources.md)
-records, and `tests/test_sources.py` serves each of them from the releases that `uv.lock`
-pins.
+`tests/test_sources.py` serves each of the twelve from the releases that `uv.lock` pins.
+[The report of 2026-11-25](https://github.com/xippios/xippios-mcp/blob/main/docs/reports/2026-11-25-the-host-serves-the-three-proving-sources.md)
+records its first run, over sdk-cashctrl, sdk-faostat and sdk-usda-esr before their releases
+on core 0.5.
 
-### The ceilings of usda-nass and usda-gats
+### The ceilings of usda-nass, usda-gats and usda-psd
 
-`--split-years` of `xippios-usda-nass-mcp` and `--series-months` of
-`xippios-usda-gats-mcp` are options of those packages' own entry points, and each
-package's tool set carries the hooks that apply them. The host applies every package's
-hooks with the defaults that its entry point parses from an empty command line, so it
-serves the ceilings that the entry points serve without options:
+`--split-years` of `xippios-usda-nass-mcp`, `--series-months` of `xippios-usda-gats-mcp` and
+`--series-years` of `xippios-usda-psd-mcp` are options of those packages' own entry points,
+and each package's tool set carries the hooks that apply them. The host applies every
+package's hooks with the defaults that its entry point parses from an empty command line, so
+it serves the ceilings that the entry points serve without options:
 
 - A split `usda_nass_get_data` spans up to 11 years, where the Python API spans 20. It takes
   up to two keyed calls a year, and a first count more for `year__GE` alone, so at most 23
@@ -67,14 +77,15 @@ serves the ceilings that the entry points serve without options:
   `usda_gats_get_census_reexport_series` span up to 24 months, where the Python API
   spans 60. Each takes one call a month, and a first one for the release list unless the
   client still keeps it, so at most 25 requests, retries aside.
+- `usda_psd_get_time_series` spans up to 24 market years, where the Python API spans 100. It
+  takes one call a market year, so at most 24 requests, retries aside.
 
 A longer split or series is refused. As with the entry point, the ceiling holds for the
 whole process, every endpoint that serves the package included. The config sets no option
 of a package: a higher ceiling is the package's own entry point's, run with its option.
 
-Neither package has an extra yet, and each is served once it is installed beside the host,
-from its first release on core 0.5: `xippios-usda-nass` 0.4.0 and `xippios-usda-gats`
-0.4.0. An earlier release of either requires an earlier core minor and does not install
+Each of the three packages has an extra, whose lower bound in the table above is its first
+release on core 0.5. An earlier release requires an earlier core minor and does not install
 beside the host.
 
 ## Configuration
@@ -113,7 +124,8 @@ auth = "none"
   only by writing for the package, and the host serves what a package defines, its tools
   under their names and its text as it stands.
 - Every endpoint applies its packages' option hooks with the defaults of their entry
-  points, as those run without options (see The ceilings of usda-nass and usda-gats).
+  points, as those run without options (see The ceilings of usda-nass, usda-gats and
+  usda-psd).
 - Read and write never mix: an endpoint's packages are all `<slug>:write` or none, and
   the host refuses a group that mixes them.
 - `include` and `exclude` are keyed by package slug and name exact task names, a task
@@ -155,9 +167,11 @@ file, the endpoint and the package: the list builds every endpoint as it is serv
 hooks applied. The list runs no loopback check of Serving, which needs `--http` and its
 `--host`.
 
-The host binds no tenant: a multi-tenant package, cashctrl say, is served for every
-tenant its environment declares, and each of its tools takes the tenant as an argument,
-where its own entry point's `--org` binds one.
+The host binds no tenant: a multi-tenant package, `cashctrl` with its organisations or
+`google-mail` with its mailboxes, is served for every tenant its environment declares. Each of
+its tools takes the tenant as an argument, where its own entry point's `--org` or `--account`
+binds one; only `cashctrl_list_organisations` and `google_mail_list_accounts`, which list the
+tenants, take none.
 
 ## Serving
 
@@ -237,6 +251,11 @@ the endpoint sets `allow_remote = true`, and then a gateway in front of it has t
 authenticate. Any other read endpoint with `auth = "none"`, and every bearer endpoint,
 is served on any host.
 
+Of the twelve packages, sdk-google-mail alone has both its servers held: `google-mail:write`
+as every write server, and `google-mail` because it reads every mailbox that the environment
+declares. So a read group that names `google-mail` is held whole, whatever else it serves,
+and the same group without it is not.
+
 ### Behind a reverse proxy
 
 On a loopback `--host` the mcp SDK checks the `Host` and `Origin` headers itself and
@@ -258,10 +277,10 @@ check.
 
 ## Docker
 
-The repository builds an image of the host with every package of `all`, sdk-faostat,
-sdk-cashctrl and sdk-usda-esr, at the versions `uv.lock` pins. Each release publishes it to
-the GitHub Container Registry as `ghcr.io/xippios/xippios-mcp`, built for `linux/amd64` and
-tagged with the release's version alone, as `0.2.0`, with no `v` and no `latest`:
+The repository builds an image of the host with every package of `all`, the twelve of the
+table under Packages, at the versions `uv.lock` pins. Each release publishes it to the GitHub
+Container Registry as `ghcr.io/xippios/xippios-mcp`, built for `linux/amd64` and tagged with
+the release's version alone, as `0.2.0`, with no `v` and no `latest`:
 
 ```bash
 docker pull ghcr.io/xippios/xippios-mcp:0.2.0
@@ -312,11 +331,12 @@ checks the mounted config and lists its endpoints without serving them.
 
 Inside the container the host binds `0.0.0.0`, beyond loopback, so every endpoint is
 remote, whichever interface `-p` publishes the port on: give every endpoint the bearer.
-An `auth = "none"` endpoint held to loopback is refused there unless it sets
-`allow_remote = true` (see The loopback rule), and then nothing authenticates it but a
-gateway in front; prefer the bearer. Beyond loopback the mcp SDK checks no `Host` or `Origin` header, so
-behind a reverse proxy the config's `[http]` table names the values to accept (see
-Behind a reverse proxy).
+An `auth = "none"` endpoint held to loopback, one that serves either server of
+sdk-google-mail or `cashctrl:write`, is refused there and the container stops at its start,
+unless the endpoint sets `allow_remote = true` (see The loopback rule), and then nothing
+authenticates it but a gateway in front; prefer the bearer. Beyond loopback the mcp SDK
+checks no `Host` or `Origin` header, so behind a reverse proxy the config's `[http]` table
+names the values to accept (see Behind a reverse proxy).
 
 ## Workflows
 
@@ -336,20 +356,20 @@ started before it builds anything. Where that run's job `publish` succeeded, `bu
 the version of `pyproject.toml`, refuses where the tag `v<version>` names another commit, and
 adds the tag `ghcr.io/xippios/xippios-mcp:<version>` and the label `.version`. `smoke` runs
 its `--help`, then serves it as an operator does, with a mounted config of two bearer
-endpoints over the three sources of `all`, and expects `401` and the bearer's challenge from
-each for a request without a token. Each request is retried for about 30 seconds while the
-server starts, and a `401` is the answer, never retried: the host serves only once it has
-built every endpoint. `publish` runs for a release alone: it logs in to `ghcr.io` with the
-job's own token, which `docker login` reads on its standard input, pushes the one tag and
-logs out, and a pull request never reaches it. Where a release's run of `docker.yml` fails
-after PyPI took the release, a re-run of that run's failed job publishes the image, since a
-re-run takes the commit and the ref of its original event, and a dispatch of `docker.yml`
-publishes nothing. The job stops after 15 minutes. A newer push to a pull request cancels
-the run still going, and a run on `main` has a group of its own, so that no release's run
-waits behind another or is cancelled. The job takes `actions: read`,
-to read the jobs of the run of `publish.yml`, and `packages: write` beside `contents: read`.
-It is handed no secret, since `build` and `publish` take the job's own token and the smoke
-test makes its own random tokens and masks them in the log, and no variable switches it off.
+endpoints, the twelve read tool sets of `all` on one and its two write ones on the other, and
+expects `401` and the bearer's challenge from each for a request without a token. Each request
+is retried for about 30 seconds while the server starts, and a `401` is the answer, never
+retried: the host serves only once it has built every endpoint. `publish` runs for a release
+alone: it logs in to `ghcr.io` with the job's own token, which `docker login` reads on its
+standard input, pushes the one tag and logs out, and a pull request never reaches it. Where a
+release's run of `docker.yml` fails after PyPI took the release, a re-run of that run's failed
+job publishes the image, since a re-run takes the commit and the ref of its original event, and
+a dispatch of `docker.yml` publishes nothing. The job stops after 15 minutes. A newer push to a
+pull request cancels the run still going, and a run on `main` has a group of its own, so that
+no release's run waits behind another or is cancelled. The job takes `actions: read`, to read
+the jobs of the run of `publish.yml`, and `packages: write` beside `contents: read`. It is
+handed no secret, since `build` and `publish` take the job's own token and the smoke test makes
+its own random tokens and masks them in the log, and no variable switches it off.
 
 `publish.yml` is the release train (conventions §12): on a push to `main` whose
 `pyproject.toml` names a version that has no tag yet and has its section in `CHANGELOG.md`,

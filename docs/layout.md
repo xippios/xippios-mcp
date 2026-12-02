@@ -30,10 +30,11 @@ tests/
                    in no distribution
   conftest.py      core's pytest plugin, and the example's ceiling set back after each test
   test_package.py  the host's own checks: the namespace level, py.typed, __version__, the
-                   core bound, the extras of the three proving sources at their floors and
-                   their union, the lock from PyPI on one core minor with xippios-usda-fas
-                   as sdk-usda-esr's dependency alone, the entry point, the CLI, core
-                   imported by its pinned lists alone, and the template's answers
+                   core bound, the extras of the twelve sources at their floors and their
+                   union, the lock from PyPI on one core minor with xippios-usda-fas as the
+                   dependency of sdk-usda-esr, sdk-usda-gats and sdk-usda-psd alone, the entry
+                   point, the CLI, core imported by its pinned lists alone, and the template's
+                   answers
   test_config.py   load_config, the [http] table and every static refusal
   test_servers.py  the tool sets read and the servers built, through mcp.Client
                    in-process, the pass-through and the refusals that need a package
@@ -43,13 +44,15 @@ tests/
                    uvicorn's Server.run stubbed
   test_cli.py      --stdio, --http (serve_http stubbed), the endpoint lines and exit
                    status 2; no test binds a port
-  test_sources.py  the three sources of `all`, served from the releases the lock pins:
-                   each by its build(), its endpoints listing the tools of its own
-                   server, the list mode, the sample config built, and one call each that
-                   counts no request
+  test_sources.py  the twelve sources of `all`, served from the releases the lock pins:
+                   each tool set by its build(), its endpoint listing the tools of its own
+                   server, a group of every read one and of every write one, the list mode,
+                   the sample config built, the README's table of the extras, one call each
+                   that counts no request, and the three ceilings the README states
   test_docker.py   docker.yml: its steps build, smoke and publish run under bash -e
                    against stubs of docker, gh, git and curl, a release's tag, labels and
-                   push, no push for any other run, and the file's triggers and permissions
+                   push, no push for any other run, the smoke config over every tool set of
+                   `all`, and the file's triggers and permissions
 docs/
   host.example.toml  the sample config, of sources of the extras alone: loaded by
                    test_config.py and built by test_sources.py
