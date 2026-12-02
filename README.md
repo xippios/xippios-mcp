@@ -168,9 +168,10 @@ hooks applied. The list runs no loopback check of Serving, which needs `--http` 
 `--host`.
 
 The host binds no tenant: a multi-tenant package, `cashctrl` with its organisations or
-`google-mail` with its mailboxes, is served for every tenant its environment declares, and
-each of its tools takes the tenant as an argument, where its own entry point's `--org` or
-`--account` binds one.
+`google-mail` with its mailboxes, is served for every tenant its environment declares. Each of
+its tools takes the tenant as an argument, where its own entry point's `--org` or `--account`
+binds one; only `cashctrl_list_organisations` and `google_mail_list_accounts`, which list the
+tenants, take none.
 
 ## Serving
 

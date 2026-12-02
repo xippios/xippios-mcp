@@ -3,15 +3,15 @@
 The run installs them, ``uv sync --all-extras`` as CI runs it, and the first test fails where
 one is missing, so CI never skips the rest. Every other test runs where the sources it names
 are installed and skips where one is not, so a run on the invented sources of ``tests/example``
-alone fails that one test and skips the rest. A source loads by its ``build()``, and every
-endpoint the host builds of it lists its tools under the names and with the input schemas of
-the source's own ``server``, both reached through ``mcp.Client`` in-process, as a client reaches
-them. Each call is one that the source answers or refuses before any request: it runs inside a
-recorder that counts the requests reaching httpcore's connection pools and the audit events of
-CPython's ``socket`` module, and the test asserts that it counted none. The README's table of
-the extras is held against the manifest and the tool sets installed. The report of 2026-11-25
-under ``docs/reports/`` records the first run of this module, over three of the sources before
-their releases.
+alone fails that one test, passes the two that read the README and the manifest alone, and
+skips the rest. A source loads by its ``build()``, and every endpoint the host builds of it
+lists its tools under the names and with the input schemas of the source's own ``server``, both
+reached through ``mcp.Client`` in-process, as a client reaches them. Each call is one that the
+source answers or refuses before any request: it runs inside a recorder that counts the requests
+reaching httpcore's connection pools and the audit events of CPython's ``socket`` module, and
+the test asserts that it counted none. The README's table of the extras is held against the
+manifest and the tool sets installed. The report of 2026-11-25 under ``docs/reports/`` records
+the first run of this module, over three of the sources before their releases.
 """
 
 import json
