@@ -116,15 +116,16 @@ manager entered in the app's one lifespan, served by uvicorn (`app.serve_http`).
 endpoint has a server of its own, so `streamable_http_app`, which replaces a server's one
 session manager, never meets a server twice. Before it mounts, it refuses an
 `auth = "none"` endpoint held to loopback, `Built.held`, true when a tool set of it writes
-or is `loopback_only`, on a bind host outside core's `LOOPBACK_HOSTS` without
-`allow_remote = true` (sdk-core ADR-0026, decision 5; ADR-0063, decision 5;
-https://github.com/xippios/xippios-mcp/issues/6). The `[http]` table becomes the SDK's
-`TransportSecuritySettings`; without it the SDK's default for the bind host applies. A bearer endpoint is wrapped in `auth.Bearer`,
-a pure ASGI wrapper that holds the token's SHA-256 digest (`auth.token_digest` reads the
-variable once), compares with `hmac.compare_digest`, answers 401 with `WWW-Authenticate:
-Bearer realm="xippios-mcp"` (`error="invalid_token"` for a wrong token) and no
-`resource_metadata` (sdk-core ADR-0026, decision 10), and strips the `Authorization`
-header before the endpoint's app (https://github.com/xippios/xippios-mcp/issues/8).
+or is `loopback_only`, as sdk-google-mail's read one is, on a bind host outside core's
+`LOOPBACK_HOSTS` without `allow_remote = true` (sdk-core ADR-0026, decision 5; sdk-core
+ADR-0063, decision 5; https://github.com/xippios/xippios-mcp/issues/6). The `[http]` table
+becomes the SDK's `TransportSecuritySettings`; without it the SDK's default for the bind host
+applies. A bearer endpoint is wrapped in `auth.Bearer`, a pure ASGI wrapper that holds the
+token's SHA-256 digest (`auth.token_digest` reads the variable once), compares with
+`hmac.compare_digest`, answers 401 with `WWW-Authenticate: Bearer realm="xippios-mcp"`
+(`error="invalid_token"` for a wrong token) and no `resource_metadata` (sdk-core ADR-0026,
+decision 10), and strips the `Authorization` header before the endpoint's app
+(https://github.com/xippios/xippios-mcp/issues/8).
 
 ### The image
 
