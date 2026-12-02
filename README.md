@@ -58,14 +58,24 @@ pins.
 `xippios-usda-gats-mcp` are options of those packages' own entry points, and each
 package's tool set carries the hooks that apply them. The host applies every package's
 hooks with the defaults that its entry point parses from an empty command line, so it
-serves the ceilings that the entry points serve without options: a split
-`usda_nass_get_data` spans up to 5 years, at up to two keyed calls a year, where the
-package's Python API spans 20, and `usda_gats_get_census_export_series`,
-`usda_gats_get_census_import_series` and `usda_gats_get_census_reexport_series` span up
-to 24 months, at one call a month, where it spans 60; a longer range is refused. As
-with the entry point, the ceiling holds for the whole process, every endpoint that
-serves the package included. The config sets no option of a package: a higher ceiling
-is the package's own entry point's, run with its option.
+serves the ceilings that the entry points serve without options:
+
+- A split `usda_nass_get_data` spans up to 11 years, where the Python API spans 20. It takes
+  up to two keyed calls a year, and a first count more for `year__GE` alone, so at most 23
+  requests, retries aside.
+- `usda_gats_get_census_export_series`, `usda_gats_get_census_import_series` and
+  `usda_gats_get_census_reexport_series` span up to 24 months, where the Python API
+  spans 60. Each takes one call a month, and a first one for the release list unless the
+  client still keeps it, so at most 25 requests, retries aside.
+
+A longer split or series is refused. As with the entry point, the ceiling holds for the
+whole process, every endpoint that serves the package included. The config sets no option
+of a package: a higher ceiling is the package's own entry point's, run with its option.
+
+Neither package has an extra yet, and each is served once it is installed beside the host,
+from its first release on core 0.5: `xippios-usda-nass` 0.4.0 and `xippios-usda-gats`
+0.4.0. An earlier release of either requires an earlier core minor and does not install
+beside the host.
 
 ## Configuration
 
