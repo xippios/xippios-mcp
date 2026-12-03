@@ -1,6 +1,6 @@
 [project]
 name = "xippios-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "The self-hosted MCP host for the xippios SDKs"
 readme = "README.md"
 license = "Apache-2.0"

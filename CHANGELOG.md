@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: breaking changes bump the minor).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- `xippios-mcp[comtrade]`, `[eurostat]`, `[google-mail]`, `[usda-esmis]`, `[usda-gats]`,
+  `[usda-nass]`, `[usda-psd]`, `[usda-wasde]` and `[x]` install the nine sources of the family
+  that 0.2.0 had no extra for, each from its first release on core 0.5, beside `[cashctrl]`,
+  `[faostat]` and `[usda-esr]`, whose lower bounds stay. `all` installs the twelve, and so does
+  the image, at the versions that `uv.lock` pins. Both servers of sdk-google-mail are held to
+  loopback, so `--http` serves an `auth = "none"` endpoint that names `google-mail` or
+  `google-mail:write`, a group among them, on a loopback `--host` only unless it sets
+  `allow_remote = true`.
+  (https://github.com/xippios/xippios-mcp/issues/55)
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
