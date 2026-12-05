@@ -52,16 +52,17 @@ tests/
   test_docker.py   docker.yml: its steps build, smoke and publish run under bash -e
                    against stubs of docker, gh, git and curl, a release's tag, labels and
                    push, no push for any other run, the smoke config over every tool set of
-                   `all`, and the file's triggers and permissions
+                   `all`, and the file's triggers and permissions; the Dockerfile's bases,
+                   each pinned by digest under its tag and day
 docs/
   host.example.toml  the sample config, of sources of the extras alone: loaded by
                    test_config.py and built by test_sources.py
   reports/2026-11-25-the-host-serves-the-three-proving-sources.md
                    the run of test_sources.py and the list mode on core 0.5.0's
                    candidate, with the commits of the host and the three sources
-Dockerfile         the image: python:3.12-slim and uv by digest, `uv sync --locked` of
-                   `all`, the non-root user xippios as USER 10001:10001, --http on
-                   0.0.0.0:8000
+Dockerfile         the image: python:3.12-slim and uv by digest, each under its tag and
+                   day, `uv sync --locked` of `all`, the non-root user xippios as
+                   USER 10001:10001, --http on 0.0.0.0:8000
 .dockerignore      keeps .git, .venv, tests, .worktrees, the caches and any .env or
                    .envrc out of the build context
 .github/workflows/

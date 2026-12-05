@@ -1,4 +1,4 @@
-"""The host's image workflow, ``docker.yml``: its three steps run against stubs, and its file.
+"""The host's image: the workflow ``docker.yml``, its three steps run against stubs, and its bases.
 
 Its one job, ``docker``, builds the image, smoke-tests it and, for a release alone, publishes it
 to ``ghcr.io/xippios/xippios-mcp`` under the manifest's version without a ``v`` (the
@@ -6,24 +6,41 @@ maintainer's decisions of 2026-11-26 and 2026-11-27,
 https://github.com/xippios/xippios-mcp/issues/38 and
 https://github.com/xippios/xippios-mcp/issues/42). Each step's script runs here under
 ``bash -e``, as the runner runs it, with ``docker``, ``gh``, ``git`` and ``curl`` replaced by
-stubs that record their arguments, so no test builds an image or reaches a registry.
+stubs that record their arguments, so no test builds an image or reaches a registry. The
+``Dockerfile`` is read for the images it builds on, each pinned by digest under its tag and the
+day the tag named it (https://github.com/xippios/xippios-mcp/issues/59).
 """
 
 import os
 import re
 import subprocess
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
+from importlib.util import find_spec
+from itertools import takewhile
 from pathlib import Path
 
 import pytest
 from packaging.version import Version
 
-from xippios.mcp.config import load_config
+from xippios.mcp.config import PackageRef, load_config
+from xippios.mcp.packages import import_path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DOCKER = WORKFLOWS / "docker.yml"
+DOCKERFILE = ROOT / "Dockerfile"
+PINNED = re.compile(
+    r"(?P<repository>[a-z0-9][a-z0-9./-]*)(?::(?P<tag>\w[\w.-]*))?"
+    r"@(?P<digest>sha256:[0-9a-f]{64})"
+)
+"""An image the build reads, by its digest: ``python:3.12-slim@sha256:…``."""
+NOTED = re.compile(
+    r"# (?P<repository>[a-z0-9][a-z0-9./-]*):(?P<tag>\w[\w.-]*), (?P<day>[0-9-]{10})\b"
+)
+"""The comment above it: ``# ghcr.io/astral-sh/uv:0.13.13, 2026-12-05``, the tag and its day."""
 IMAGE = "ghcr.io/xippios/xippios-mcp"
 SOURCE = "https://github.com/xippios/xippios-mcp"
 LABEL = "org.opencontainers.image"
@@ -292,19 +309,35 @@ def test_the_smoke_step_expects_the_bearers_401_and_removes_its_container(
     assert len([call for call in smoked.calls if call[0] == "curl"]) == (2 if passes else 1)
 
 
+def _writes(slug: str) -> bool:
+    """Whether the source an extra installs has a write server, ``mcp_write``, beside its read one.
+
+    It fails where the source is not installed: ``uv sync --all-extras`` installs each, as CI runs
+    it, and a source missing here would leave its write server out of the comparison.
+    """
+    try:
+        return find_spec(f"{import_path(slug)}.mcp_write") is not None
+    except ModuleNotFoundError:
+        pytest.fail(f"{slug} is not installed; uv sync --all-extras installs every extra's source")
+
+
 def test_the_smoke_step_serves_every_tool_set_of_all_behind_a_bearer(tmp_path: Path) -> None:
     """The read tool sets of ``all`` on one endpoint and its write ones on another.
 
-    The host answers once it has built every endpoint, so the step's ``401`` tells that the image
-    holds each of them. Each token is the run's own, masked in its log and passed by its name.
+    Both are held against the sources that the extras install: a new extra fails it until its
+    read tool set is in ``all-read`` and, where it has a write server, its write one in
+    ``all-write`` (https://github.com/xippios/xippios-mcp/issues/57). The host answers once it has
+    built every endpoint, so the step's ``401`` tells that the image holds each of them. Each
+    token is the run's own, masked in its log and passed by its name.
     """
     smoked = _run("smoke", tmp_path)
     endpoints = load_config(tmp_path / "smoke" / "host.toml").endpoints
     with (ROOT / "pyproject.toml").open("rb") as file:
-        extras = tomllib.load(file)["project"]["optional-dependencies"]
+        manifest = tomllib.load(file)["project"]["optional-dependencies"]
+    extras = [extra for extra in manifest if extra != "all"]
     assert {name: list(map(str, served.packages)) for name, served in endpoints.items()} == {
-        "all-read": [extra for extra in extras if extra != "all"],
-        "all-write": ["cashctrl:write", "google-mail:write"],
+        "all-read": extras,
+        "all-write": [str(PackageRef(extra, write=True)) for extra in extras if _writes(extra)],
     }
     [serve] = [call for call in smoked.calls if call[:3] == ["docker", "run", "--detach"]]
     assert _values(serve, "--env") == [served.token_env for served in endpoints.values()]
@@ -366,3 +399,131 @@ def test_build_reads_the_job_that_publishes_to_pypi() -> None:
     [pypi] = [job for job in jobs.values() if "\n    environment: pypi\n" in f"\n{job}\n"]
     [name] = re.findall(r"^    name: (.+)$", pypi, re.MULTILINE)
     assert re.findall(r'select\(\.name == "([^"]+)"\)', _step("build").script) == [name]
+
+
+def _instructions(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Each instruction of a Dockerfile, by the index of its first line, its continued lines joined.
+
+    A comment or a blank line inside an instruction is dropped, as the builder drops it, and a
+    comment's own line ends it, whatever it ends with.
+    """
+    number = 0
+    while number < len(lines):
+        start, text = number, lines[number].strip()
+        while not text.startswith("#") and text.endswith("\\") and number + 1 < len(lines):
+            number += 1
+            line = lines[number].strip()
+            if line and not line.startswith("#"):
+                text = f"{text[:-1]} {line}"
+        number += 1
+        if text and not text.startswith("#"):
+            yield start, text
+
+
+def _images(instruction: str, stages: set[str]) -> list[str]:
+    """The images an instruction reads, each reference as it stands, the build's stages left out.
+
+    A ``FROM``'s base after its flags, every ``--from=`` among a ``COPY``'s flags and every
+    ``from=`` of a ``RUN``'s mounts; the instruction's word and its flags are read in any case.
+    """
+    word, *words = instruction.split()
+    flags = list(takewhile(lambda each: each.startswith("--"), words))
+    values = [flag.partition("=") for flag in flags]
+    keyword = word.upper()
+    if keyword == "FROM":
+        sources = words[len(flags) : len(flags) + 1]
+    elif keyword == "COPY":
+        sources = [value for name, _, value in values if name.lower() == "--from"]
+    elif keyword == "RUN":
+        options = [value.split(",") for name, _, value in values if name.lower() == "--mount"]
+        found = [option.partition("=") for mount in options for option in mount]
+        sources = [value for key, _, value in found if key.strip().lower() == "from"]
+    else:
+        sources = []
+    return [
+        source
+        for source in sources
+        if source.lower() not in stages and not source.isdigit() and source != "scratch"
+    ]
+
+
+def _bases(text: str) -> dict[str, set[tuple[str, str, str]]]:
+    """Each image that a Dockerfile's text reads, by repository: the tag, day and digest it pins.
+
+    It fails on an image read by no digest, on one without a comment right above its instruction
+    that names its tag and the day on which the tag named that digest, and on an instruction that
+    reads two images under one comment.
+    """
+    lines = text.splitlines()
+    instructions = list(_instructions(lines))
+    stages: set[str] = set()
+    for _, instruction in instructions:
+        words = instruction.split()
+        if words[0].upper() == "FROM" and len(words) > 2 and words[-2].upper() == "AS":
+            stages.add(words[-1].lower())
+    bases: dict[str, set[tuple[str, str, str]]] = {}
+    for number, instruction in instructions:
+        images = _images(instruction, stages)
+        assert len(images) <= 1, f"Dockerfile:{number + 1} reads {len(images)} images: {images}"
+        for image in images:
+            pinned = PINNED.fullmatch(image)
+            assert pinned, f"Dockerfile:{number + 1} names no digest: {image}"
+            above = lines[number - 1] if number else ""
+            noted = NOTED.match(above)
+            assert noted, f"Dockerfile:{number} names no tag and day above it: {above}"
+            assert noted["repository"] == pinned["repository"]
+            assert pinned["tag"] in {None, noted["tag"]}
+            assert date.fromisoformat(noted["day"]).isoformat() == noted["day"]
+            base = (noted["tag"], noted["day"], pinned["digest"])
+            bases.setdefault(pinned["repository"], set()).add(base)
+    return bases
+
+
+def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> None:
+    """Every image the build reads names a digest, never a tag alone.
+
+    The comment above it names the tag and the day on which the tag named that digest, so that a
+    pull request before a release can compare both with what ``python:3.12-slim`` and uv's
+    newest release name then (``CLAUDE.md``, The image). The two stages build on one base, so the
+    venv that the builder makes finds its Python in the final stage.
+    """
+    bases = _bases(DOCKERFILE.read_text(encoding="utf-8"))
+    assert {repository: len(found) for repository, found in bases.items()} == {
+        "python": 1,
+        "ghcr.io/astral-sh/uv": 1,
+    }
+
+
+UV_NOTED = "# ghcr.io/astral-sh/uv:0.13.13, 2026-12-05\n"
+TAG_ALONE = {
+    "a FROM": "# python:3.12-slim, 2026-12-05\nFROM python:3.12-slim",
+    "a lower-case from": "# python:3.12-slim, 2026-12-05\nfrom python:3.12-slim",
+    "a COPY --from": f"{UV_NOTED}COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv",
+    "a COPY with a flag before --from": (
+        f"{UV_NOTED}COPY --chmod=755 --from=ghcr.io/astral-sh/uv:0.13.13 /uvx /usr/local/bin/uvx"
+    ),
+    "a RUN that mounts an image": (
+        f"{UV_NOTED}RUN --mount=type=bind,from=ghcr.io/astral-sh/uv:0.13.13,source=/uv,"
+        "target=/tmp/uv /tmp/uv --version"
+    ),
+    "a mount on a continued line": (
+        f"{UV_NOTED}RUN --mount=type=cache,target=/root/.cache/uv \\\n"
+        "    --mount=type=bind,from=ghcr.io/astral-sh/uv:0.13.13,source=/uv,target=/tmp/uv \\\n"
+        "    /tmp/uv --version"
+    ),
+}
+"""Each way an instruction reads an image, here by a tag alone, under a comment of tag and day."""
+
+
+@pytest.mark.parametrize("instruction", list(TAG_ALONE.values()), ids=list(TAG_ALONE))
+def test_an_image_read_by_a_tag_alone_fails_the_check_of_the_bases(instruction: str) -> None:
+    """Whatever instruction reads it, a tag alone fails, where the pin's digest would hold it.
+
+    The Dockerfile's own text with the instruction added: a ``COPY`` whose ``--from=`` follows
+    another flag, a ``RUN`` that mounts an image, an instruction in lower case and one continued
+    over lines read an image as a ``FROM`` and a ``COPY --from=`` do
+    (https://github.com/xippios/xippios-mcp/issues/59).
+    """
+    text = f"{DOCKERFILE.read_text(encoding='utf-8')}\n{instruction}\n"
+    with pytest.raises(AssertionError, match="names no digest"):
+        _bases(text)
