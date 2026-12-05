@@ -1,4 +1,4 @@
-"""The host's image workflow, ``docker.yml``: its three steps run against stubs, and its file.
+"""The host's image: the workflow ``docker.yml``, its three steps run against stubs, and its bases.
 
 Its one job, ``docker``, builds the image, smoke-tests it and, for a release alone, publishes it
 to ``ghcr.io/xippios/xippios-mcp`` under the manifest's version without a ``v`` (the
@@ -6,7 +6,9 @@ maintainer's decisions of 2026-11-26 and 2026-11-27,
 https://github.com/xippios/xippios-mcp/issues/38 and
 https://github.com/xippios/xippios-mcp/issues/42). Each step's script runs here under
 ``bash -e``, as the runner runs it, with ``docker``, ``gh``, ``git`` and ``curl`` replaced by
-stubs that record their arguments, so no test builds an image or reaches a registry.
+stubs that record their arguments, so no test builds an image or reaches a registry. The
+``Dockerfile`` is read for the images it builds on, each pinned by digest under its tag and the
+day the tag named it (https://github.com/xippios/xippios-mcp/issues/59).
 """
 
 import os
@@ -14,6 +16,7 @@ import re
 import subprocess
 import tomllib
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -24,6 +27,16 @@ from xippios.mcp.config import load_config
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DOCKER = WORKFLOWS / "docker.yml"
+DOCKERFILE = ROOT / "Dockerfile"
+PINNED = re.compile(
+    r"(?:FROM |COPY --from=)(?P<repository>[a-z0-9][a-z0-9./-]*)(?::(?P<tag>\w[\w.-]*))?"
+    r"@(?P<digest>sha256:[0-9a-f]{64})(?: |$)"
+)
+"""An image the build reads, by its digest: ``FROM python:3.12-slim@sha256:…``."""
+NOTED = re.compile(
+    r"# (?P<repository>[a-z0-9][a-z0-9./-]*):(?P<tag>\w[\w.-]*), (?P<day>[0-9-]{10})\b"
+)
+"""The comment above it: ``# ghcr.io/astral-sh/uv:0.13.13, 2026-12-05``, the tag and its day."""
 IMAGE = "ghcr.io/xippios/xippios-mcp"
 SOURCE = "https://github.com/xippios/xippios-mcp"
 LABEL = "org.opencontainers.image"
@@ -366,3 +379,36 @@ def test_build_reads_the_job_that_publishes_to_pypi() -> None:
     [pypi] = [job for job in jobs.values() if "\n    environment: pypi\n" in f"\n{job}\n"]
     [name] = re.findall(r"^    name: (.+)$", pypi, re.MULTILINE)
     assert re.findall(r'select\(\.name == "([^"]+)"\)', _step("build").script) == [name]
+
+
+def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> None:
+    """Every ``FROM`` and every ``COPY --from`` of an image names a digest, never a tag alone.
+
+    The comment above it names the tag and the day on which the tag named that digest, so that a
+    pull request before a release can compare both with what the tags name then (``CLAUDE.md``,
+    The image). The two stages build on one base, so the venv that the builder makes finds its
+    Python in the final stage.
+    """
+    lines = DOCKERFILE.read_text(encoding="utf-8").splitlines()
+    stages = {line.split()[-1] for line in lines if line.startswith("FROM ") and " AS " in line}
+    reads = [
+        number
+        for number, line in enumerate(lines)
+        if line.startswith("FROM ")
+        or (line.startswith("COPY --from=") and line.split()[1][len("--from=") :] not in stages)
+    ]
+    bases: dict[str, set[tuple[str, str, str]]] = {}
+    for number in reads:
+        pinned = PINNED.match(lines[number])
+        assert pinned, f"Dockerfile:{number + 1} names no digest: {lines[number]}"
+        noted = NOTED.match(lines[number - 1])
+        assert noted, f"Dockerfile:{number} names no tag and day above it: {lines[number - 1]}"
+        assert noted["repository"] == pinned["repository"]
+        assert pinned["tag"] in {None, noted["tag"]}
+        assert date.fromisoformat(noted["day"]).isoformat() == noted["day"]
+        base = (noted["tag"], noted["day"], pinned["digest"])
+        bases.setdefault(pinned["repository"], set()).add(base)
+    assert {repository: len(found) for repository, found in bases.items()} == {
+        "python": 1,
+        "ghcr.io/astral-sh/uv": 1,
+    }
