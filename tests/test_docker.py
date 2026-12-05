@@ -15,9 +15,11 @@ import os
 import re
 import subprocess
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from importlib.util import find_spec
+from itertools import takewhile
 from pathlib import Path
 
 import pytest
@@ -31,10 +33,10 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 DOCKER = WORKFLOWS / "docker.yml"
 DOCKERFILE = ROOT / "Dockerfile"
 PINNED = re.compile(
-    r"(?:FROM |COPY --from=)(?P<repository>[a-z0-9][a-z0-9./-]*)(?::(?P<tag>\w[\w.-]*))?"
-    r"@(?P<digest>sha256:[0-9a-f]{64})(?: |$)"
+    r"(?P<repository>[a-z0-9][a-z0-9./-]*)(?::(?P<tag>\w[\w.-]*))?"
+    r"@(?P<digest>sha256:[0-9a-f]{64})"
 )
-"""An image the build reads, by its digest: ``FROM python:3.12-slim@sha256:…``."""
+"""An image the build reads, by its digest: ``python:3.12-slim@sha256:…``."""
 NOTED = re.compile(
     r"# (?P<repository>[a-z0-9][a-z0-9./-]*):(?P<tag>\w[\w.-]*), (?P<day>[0-9-]{10})\b"
 )
@@ -399,31 +401,81 @@ def test_build_reads_the_job_that_publishes_to_pypi() -> None:
     assert re.findall(r'select\(\.name == "([^"]+)"\)', _step("build").script) == [name]
 
 
+def _instructions(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Each instruction of a Dockerfile, by the index of its first line, its continued lines joined.
+
+    A comment or a blank line inside an instruction is dropped, as the builder drops it, and a
+    comment's own line ends it, whatever it ends with.
+    """
+    number = 0
+    while number < len(lines):
+        start, text = number, lines[number].strip()
+        while not text.startswith("#") and text.endswith("\\") and number + 1 < len(lines):
+            number += 1
+            line = lines[number].strip()
+            if line and not line.startswith("#"):
+                text = f"{text[:-1]} {line}"
+        number += 1
+        if text and not text.startswith("#"):
+            yield start, text
+
+
+def _images(instruction: str, stages: set[str]) -> list[str]:
+    """The images an instruction reads, each reference as it stands, the build's stages left out.
+
+    A ``FROM``'s base after its flags, every ``--from=`` among a ``COPY``'s flags and every
+    ``from=`` of a ``RUN``'s mounts; the instruction's word and its flags are read in any case.
+    """
+    word, *words = instruction.split()
+    flags = list(takewhile(lambda each: each.startswith("--"), words))
+    values = [flag.partition("=") for flag in flags]
+    keyword = word.upper()
+    if keyword == "FROM":
+        sources = words[len(flags) : len(flags) + 1]
+    elif keyword == "COPY":
+        sources = [value for name, _, value in values if name.lower() == "--from"]
+    elif keyword == "RUN":
+        options = [value.split(",") for name, _, value in values if name.lower() == "--mount"]
+        found = [option.partition("=") for mount in options for option in mount]
+        sources = [value for key, _, value in found if key.strip().lower() == "from"]
+    else:
+        sources = []
+    return [
+        source
+        for source in sources
+        if source.lower() not in stages and not source.isdigit() and source != "scratch"
+    ]
+
+
 def _bases(text: str) -> dict[str, set[tuple[str, str, str]]]:
     """Each image that a Dockerfile's text reads, by repository: the tag, day and digest it pins.
 
-    It fails on an image read by no digest, and on one without a comment right above it that
-    names its tag and the day on which the tag named that digest.
+    It fails on an image read by no digest, on one without a comment right above its instruction
+    that names its tag and the day on which the tag named that digest, and on an instruction that
+    reads two images under one comment.
     """
     lines = text.splitlines()
-    stages = {line.split()[-1] for line in lines if line.startswith("FROM ") and " AS " in line}
-    reads = [
-        number
-        for number, line in enumerate(lines)
-        if line.startswith("FROM ")
-        or (line.startswith("COPY --from=") and line.split()[1][len("--from=") :] not in stages)
-    ]
+    instructions = list(_instructions(lines))
+    stages: set[str] = set()
+    for _, instruction in instructions:
+        words = instruction.split()
+        if words[0].upper() == "FROM" and len(words) > 2 and words[-2].upper() == "AS":
+            stages.add(words[-1].lower())
     bases: dict[str, set[tuple[str, str, str]]] = {}
-    for number in reads:
-        pinned = PINNED.match(lines[number])
-        assert pinned, f"Dockerfile:{number + 1} names no digest: {lines[number]}"
-        noted = NOTED.match(lines[number - 1])
-        assert noted, f"Dockerfile:{number} names no tag and day above it: {lines[number - 1]}"
-        assert noted["repository"] == pinned["repository"]
-        assert pinned["tag"] in {None, noted["tag"]}
-        assert date.fromisoformat(noted["day"]).isoformat() == noted["day"]
-        base = (noted["tag"], noted["day"], pinned["digest"])
-        bases.setdefault(pinned["repository"], set()).add(base)
+    for number, instruction in instructions:
+        images = _images(instruction, stages)
+        assert len(images) <= 1, f"Dockerfile:{number + 1} reads {len(images)} images: {images}"
+        for image in images:
+            pinned = PINNED.fullmatch(image)
+            assert pinned, f"Dockerfile:{number + 1} names no digest: {image}"
+            above = lines[number - 1] if number else ""
+            noted = NOTED.match(above)
+            assert noted, f"Dockerfile:{number} names no tag and day above it: {above}"
+            assert noted["repository"] == pinned["repository"]
+            assert pinned["tag"] in {None, noted["tag"]}
+            assert date.fromisoformat(noted["day"]).isoformat() == noted["day"]
+            base = (noted["tag"], noted["day"], pinned["digest"])
+            bases.setdefault(pinned["repository"], set()).add(base)
     return bases
 
 
@@ -431,9 +483,9 @@ def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> N
     """Every image the build reads names a digest, never a tag alone.
 
     The comment above it names the tag and the day on which the tag named that digest, so that a
-    pull request before a release can compare both with what the tags name then (``CLAUDE.md``,
-    The image). The two stages build on one base, so the venv that the builder makes finds its
-    Python in the final stage.
+    pull request before a release can compare both with what ``python:3.12-slim`` and uv's
+    newest release name then (``CLAUDE.md``, The image). The two stages build on one base, so the
+    venv that the builder makes finds its Python in the final stage.
     """
     bases = _bases(DOCKERFILE.read_text(encoding="utf-8"))
     assert {repository: len(found) for repository, found in bases.items()} == {

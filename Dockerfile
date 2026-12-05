@@ -14,8 +14,9 @@
 # from the environment by the name the config's token_env gives it; the image holds no
 # config, key or token.
 # Both images are pinned by digest, the comment above each naming the tag and the day on
-# which the tag named that digest. A pull request before each release compares both with
-# what their tags name then, and takes the new ones or says why it keeps the old.
+# which the tag named that digest. A pull request before each release compares them with
+# what python:3.12-slim and uv's newest release name then, and takes the new ones or says
+# why it keeps the old.
 
 # python:3.12-slim, 2026-12-05 (Dockerfile comments take a line of their own)
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
