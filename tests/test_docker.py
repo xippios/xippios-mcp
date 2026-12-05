@@ -17,12 +17,14 @@ import subprocess
 import tomllib
 from dataclasses import dataclass
 from datetime import date
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
 from packaging.version import Version
 
-from xippios.mcp.config import load_config
+from xippios.mcp.config import PackageRef, load_config
+from xippios.mcp.packages import import_path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -305,19 +307,35 @@ def test_the_smoke_step_expects_the_bearers_401_and_removes_its_container(
     assert len([call for call in smoked.calls if call[0] == "curl"]) == (2 if passes else 1)
 
 
+def _writes(slug: str) -> bool:
+    """Whether the source an extra installs has a write server, ``mcp_write``, beside its read one.
+
+    It fails where the source is not installed: ``uv sync --all-extras`` installs each, as CI runs
+    it, and a source missing here would leave its write server out of the comparison.
+    """
+    try:
+        return find_spec(f"{import_path(slug)}.mcp_write") is not None
+    except ModuleNotFoundError:
+        pytest.fail(f"{slug} is not installed; uv sync --all-extras installs every extra's source")
+
+
 def test_the_smoke_step_serves_every_tool_set_of_all_behind_a_bearer(tmp_path: Path) -> None:
     """The read tool sets of ``all`` on one endpoint and its write ones on another.
 
-    The host answers once it has built every endpoint, so the step's ``401`` tells that the image
-    holds each of them. Each token is the run's own, masked in its log and passed by its name.
+    Both are held against the sources that the extras install: a new extra fails it until its
+    read tool set is in ``all-read`` and, where it has a write server, its write one in
+    ``all-write`` (https://github.com/xippios/xippios-mcp/issues/57). The host answers once it has
+    built every endpoint, so the step's ``401`` tells that the image holds each of them. Each
+    token is the run's own, masked in its log and passed by its name.
     """
     smoked = _run("smoke", tmp_path)
     endpoints = load_config(tmp_path / "smoke" / "host.toml").endpoints
     with (ROOT / "pyproject.toml").open("rb") as file:
-        extras = tomllib.load(file)["project"]["optional-dependencies"]
+        manifest = tomllib.load(file)["project"]["optional-dependencies"]
+    extras = [extra for extra in manifest if extra != "all"]
     assert {name: list(map(str, served.packages)) for name, served in endpoints.items()} == {
-        "all-read": [extra for extra in extras if extra != "all"],
-        "all-write": ["cashctrl:write", "google-mail:write"],
+        "all-read": extras,
+        "all-write": [str(PackageRef(extra, write=True)) for extra in extras if _writes(extra)],
     }
     [serve] = [call for call in smoked.calls if call[:3] == ["docker", "run", "--detach"]]
     assert _values(serve, "--env") == [served.token_env for served in endpoints.values()]
