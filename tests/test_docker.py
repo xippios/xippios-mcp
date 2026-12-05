@@ -399,15 +399,13 @@ def test_build_reads_the_job_that_publishes_to_pypi() -> None:
     assert re.findall(r'select\(\.name == "([^"]+)"\)', _step("build").script) == [name]
 
 
-def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> None:
-    """Every ``FROM`` and every ``COPY --from`` of an image names a digest, never a tag alone.
+def _bases(text: str) -> dict[str, set[tuple[str, str, str]]]:
+    """Each image that a Dockerfile's text reads, by repository: the tag, day and digest it pins.
 
-    The comment above it names the tag and the day on which the tag named that digest, so that a
-    pull request before a release can compare both with what the tags name then (``CLAUDE.md``,
-    The image). The two stages build on one base, so the venv that the builder makes finds its
-    Python in the final stage.
+    It fails on an image read by no digest, and on one without a comment right above it that
+    names its tag and the day on which the tag named that digest.
     """
-    lines = DOCKERFILE.read_text(encoding="utf-8").splitlines()
+    lines = text.splitlines()
     stages = {line.split()[-1] for line in lines if line.startswith("FROM ") and " AS " in line}
     reads = [
         number
@@ -426,7 +424,54 @@ def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> N
         assert date.fromisoformat(noted["day"]).isoformat() == noted["day"]
         base = (noted["tag"], noted["day"], pinned["digest"])
         bases.setdefault(pinned["repository"], set()).add(base)
+    return bases
+
+
+def test_each_base_of_the_image_is_pinned_by_digest_under_its_tag_and_day() -> None:
+    """Every image the build reads names a digest, never a tag alone.
+
+    The comment above it names the tag and the day on which the tag named that digest, so that a
+    pull request before a release can compare both with what the tags name then (``CLAUDE.md``,
+    The image). The two stages build on one base, so the venv that the builder makes finds its
+    Python in the final stage.
+    """
+    bases = _bases(DOCKERFILE.read_text(encoding="utf-8"))
     assert {repository: len(found) for repository, found in bases.items()} == {
         "python": 1,
         "ghcr.io/astral-sh/uv": 1,
     }
+
+
+UV_NOTED = "# ghcr.io/astral-sh/uv:0.13.13, 2026-12-05\n"
+TAG_ALONE = {
+    "a FROM": "# python:3.12-slim, 2026-12-05\nFROM python:3.12-slim",
+    "a lower-case from": "# python:3.12-slim, 2026-12-05\nfrom python:3.12-slim",
+    "a COPY --from": f"{UV_NOTED}COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv",
+    "a COPY with a flag before --from": (
+        f"{UV_NOTED}COPY --chmod=755 --from=ghcr.io/astral-sh/uv:0.13.13 /uvx /usr/local/bin/uvx"
+    ),
+    "a RUN that mounts an image": (
+        f"{UV_NOTED}RUN --mount=type=bind,from=ghcr.io/astral-sh/uv:0.13.13,source=/uv,"
+        "target=/tmp/uv /tmp/uv --version"
+    ),
+    "a mount on a continued line": (
+        f"{UV_NOTED}RUN --mount=type=cache,target=/root/.cache/uv \\\n"
+        "    --mount=type=bind,from=ghcr.io/astral-sh/uv:0.13.13,source=/uv,target=/tmp/uv \\\n"
+        "    /tmp/uv --version"
+    ),
+}
+"""Each way an instruction reads an image, here by a tag alone, under a comment of tag and day."""
+
+
+@pytest.mark.parametrize("instruction", list(TAG_ALONE.values()), ids=list(TAG_ALONE))
+def test_an_image_read_by_a_tag_alone_fails_the_check_of_the_bases(instruction: str) -> None:
+    """Whatever instruction reads it, a tag alone fails, where the pin's digest would hold it.
+
+    The Dockerfile's own text with the instruction added: a ``COPY`` whose ``--from=`` follows
+    another flag, a ``RUN`` that mounts an image, an instruction in lower case and one continued
+    over lines read an image as a ``FROM`` and a ``COPY --from=`` do
+    (https://github.com/xippios/xippios-mcp/issues/59).
+    """
+    text = f"{DOCKERFILE.read_text(encoding='utf-8')}\n{instruction}\n"
+    with pytest.raises(AssertionError, match="names no digest"):
+        _bases(text)
