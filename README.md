@@ -286,10 +286,10 @@ check.
 The repository builds an image of the host with every package of `all`, the twelve of the
 table under Packages, at the versions `uv.lock` pins. Each release publishes it to the GitHub
 Container Registry as `ghcr.io/xippios/xippios-mcp`, built for `linux/amd64` and tagged with
-the release's version alone, as `0.3.0`, with no `v` and no `latest`:
+the release's version alone, as `0.4.0`, with no `v` and no `latest`:
 
 ```bash
-docker pull ghcr.io/xippios/xippios-mcp:0.3.0
+docker pull ghcr.io/xippios/xippios-mcp:0.4.0
 ```
 
 A published image carries three labels: `org.opencontainers.image.source`, the repository,
@@ -321,7 +321,7 @@ token_env = "XIPPIOS_MCP_AGRICULTURE_TOKEN"
 docker run --rm -p 8000:8000 \
   -v "$PWD/host.toml:/etc/xippios-mcp/host.toml:ro" \
   -e XIPPIOS_MCP_AGRICULTURE_TOKEN \
-  ghcr.io/xippios/xippios-mcp:0.3.0
+  ghcr.io/xippios/xippios-mcp:0.4.0
 ```
 
 serves it at `http://127.0.0.1:8000/agriculture/mcp`. The variables the packages read
@@ -330,7 +330,7 @@ README names its own. Arguments after the image name replace the image's own, so
 
 ```bash
 docker run --rm -v "$PWD/host.toml:/etc/xippios-mcp/host.toml:ro" \
-  ghcr.io/xippios/xippios-mcp:0.3.0 --config /etc/xippios-mcp/host.toml
+  ghcr.io/xippios/xippios-mcp:0.4.0 --config /etc/xippios-mcp/host.toml
 ```
 
 checks the mounted config and lists its endpoints without serving them.
