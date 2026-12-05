@@ -191,9 +191,10 @@ serves the twelve sources of `all` from the releases the lock pins: it fails whe
 not installed, `uv sync --all-extras` installs them, and each of its calls is one that
 the source answers or refuses before any request, counted at httpcore's pools and by
 CPython's socket audit events. A new extra adds its call to `CALLS` there, its row to the
-README's table and its read tool set to the smoke config of `docker.yml`, and a test fails
-until it does. No test asks for its write tool set in that config: it is added by hand to
-`all-write` there and to the list that `tests/test_docker.py` compares it with.
+README's table, and in the smoke config of `docker.yml` its read tool set to `all-read` and,
+where its source has a write server, its write one to `all-write`, and a test fails until it
+does: `tests/test_docker.py` compares both endpoints with the sources that the extras
+install (https://github.com/xippios/xippios-mcp/issues/57).
 `tests/conftest.py` sets the example's ceiling back to its Python value after each
 test: an endpoint that the host builds applies the example's
 option hook at its default, which sets the ceiling of the whole process to 5. The host has
