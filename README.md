@@ -26,29 +26,29 @@ uv add 'xippios-mcp[all]'         # the host and every package of the table belo
 The host runs on `xippios-core` 0.5 and serves every source package of the family that
 is installed beside it and released on that core minor: a package is named by its slug,
 `usda-nass`, and imported as `xippios.usda.nass`. The host has an extra for each of the
-twelve sources of the family. Each extra takes a lower bound alone, at the source's first
-release on core 0.5, so the host installs each at its latest release on that minor, and
-`all` installs the twelve.
+twelve sources of the family. Each extra takes a lower bound alone, the source's release
+whose tools the table counts and whose tool sets the tests serve, so the host installs each
+at its latest release on core 0.5, and `all` installs the twelve.
 
 | Extra | Distribution | Lower bound | Servers | Tools |
 | --- | --- | --- | --- | --- |
-| `cashctrl` | `xippios-cashctrl` | `>=0.6.0` | read and write | 25 read, 14 write |
-| `comtrade` | `xippios-comtrade` | `>=0.4.0` | read | 14 |
-| `eurostat` | `xippios-eurostat` | `>=0.4.0` | read | 3 |
-| `faostat` | `xippios-faostat` | `>=0.3.0` | read | 7 |
-| `google-mail` | `xippios-google-mail` | `>=0.3.0` | read and write | 7 read, 5 write |
-| `usda-esmis` | `xippios-usda-esmis` | `>=0.4.0` | read | 7 |
-| `usda-esr` | `xippios-usda-esr` | `>=0.4.0` | read | 7 |
-| `usda-gats` | `xippios-usda-gats` | `>=0.4.0` | read | 20 |
-| `usda-nass` | `xippios-usda-nass` | `>=0.4.0` | read | 3 |
-| `usda-psd` | `xippios-usda-psd` | `>=0.5.0` | read | 9 |
-| `usda-wasde` | `xippios-usda-wasde` | `>=0.3.0` | read | 6 |
-| `x` | `xippios-x` | `>=0.3.0` | read | 6 |
+| `cashctrl` | `xippios-cashctrl` | `>=0.7.0` | read and write | 25 read, 14 write |
+| `comtrade` | `xippios-comtrade` | `>=0.5.0` | read | 22 |
+| `eurostat` | `xippios-eurostat` | `>=0.5.0` | read | 6 |
+| `faostat` | `xippios-faostat` | `>=0.4.0` | read | 7 |
+| `google-mail` | `xippios-google-mail` | `>=0.4.0` | read and write | 11 read, 11 write |
+| `usda-esmis` | `xippios-usda-esmis` | `>=0.4.1` | read | 9 |
+| `usda-esr` | `xippios-usda-esr` | `>=0.5.0` | read | 7 |
+| `usda-gats` | `xippios-usda-gats` | `>=0.4.1` | read | 20 |
+| `usda-nass` | `xippios-usda-nass` | `>=0.5.0` | read | 4 |
+| `usda-psd` | `xippios-usda-psd` | `>=0.6.0` | read | 9 |
+| `usda-wasde` | `xippios-usda-wasde` | `>=0.3.1` | read | 7 |
+| `x` | `xippios-x` | `>=0.4.0` | read | 12 |
 
 The tools of a package are those of its tool set, what its `mcp.build()` returns
 (`mcp_write.build()` for a write server): its tasks less its `BULK_TASKS`, which are
 Python-only, each with its own result cap, counted at the version of the lower bound; a
-later release may add tools. A group of the twelve read tool sets lists 114 tools, so an
+later release may add tools. A group of the twelve read tool sets lists 139 tools, so an
 endpoint serves a client best with the packages that it needs.
 
 Another source released on core 0.5 is served once it is installed beside the host, with no
@@ -62,14 +62,19 @@ that names `usda-fas` is refused.
 records its first run, over sdk-cashctrl, sdk-faostat and sdk-usda-esr before their releases
 on core 0.5.
 
-### The ceilings of usda-nass, usda-gats and usda-psd
+### The ceilings of comtrade, usda-nass, usda-gats and usda-psd
 
-`--split-years` of `xippios-usda-nass-mcp`, `--series-months` of `xippios-usda-gats-mcp` and
-`--series-years` of `xippios-usda-psd-mcp` are options of those packages' own entry points,
-and each package's tool set carries the hooks that apply them. The host applies every
-package's hooks with the defaults that its entry point parses from an empty command line, so
-it serves the ceilings that the entry points serve without options:
+`--split-periods` of `xippios-comtrade-mcp`, `--split-years` of `xippios-usda-nass-mcp`,
+`--series-months` of `xippios-usda-gats-mcp` and `--series-years` of `xippios-usda-psd-mcp`
+are options of those packages' own entry points, and each package's tool set carries the
+hooks that apply them. The host applies every package's hooks with the defaults that its
+entry point parses from an empty command line, so it serves the ceilings that the entry
+points serve without options:
 
+- `comtrade_get_data` takes up to 24 periods, where the Python API takes 120. It sends them
+  in calls of 12, a keyed count and a keyed data request for each, after the classification
+  file of a product code, fetched without the key once per process, so at most 5 requests,
+  retries aside.
 - A split `usda_nass_get_data` spans up to 11 years, where the Python API spans 20. It takes
   up to two keyed calls a year, and a first count more for `year__GE` alone, so at most 23
   requests, retries aside.
@@ -78,15 +83,16 @@ it serves the ceilings that the entry points serve without options:
   spans 60. Each takes one call a month, and a first one for the release list unless the
   client still keeps it, so at most 25 requests, retries aside.
 - `usda_psd_get_time_series` spans up to 24 market years, where the Python API spans 100. It
-  takes one call a market year, so at most 24 requests, retries aside.
+  takes one call a market year, and a first one for the commodity's release list unless the
+  client still keeps it, so at most 25 requests, retries aside.
 
-A longer split or series is refused. As with the entry point, the ceiling holds for the
-whole process, every endpoint that serves the package included. The config sets no option
-of a package: a higher ceiling is the package's own entry point's, run with its option.
+A longer list of periods, split or series is refused. As with the entry point, the ceiling
+holds for the whole process, every endpoint that serves the package included. The config sets
+no option of a package: a higher ceiling is the package's own entry point's, run with its
+option.
 
-Each of the three packages has an extra, whose lower bound in the table above is its first
-release on core 0.5. An earlier release requires an earlier core minor and does not install
-beside the host.
+Each of the four packages has an extra, whose lower bound in the table above is the release
+whose ceiling and requests this section states.
 
 ## Configuration
 
@@ -124,8 +130,8 @@ auth = "none"
   only by writing for the package, and the host serves what a package defines, its tools
   under their names and its text as it stands.
 - Every endpoint applies its packages' option hooks with the defaults of their entry
-  points, as those run without options (see The ceilings of usda-nass, usda-gats and
-  usda-psd).
+  points, as those run without options (see The ceilings of comtrade, usda-nass, usda-gats
+  and usda-psd).
 - Read and write never mix: an endpoint's packages are all `<slug>:write` or none, and
   the host refuses a group that mixes them.
 - `include` and `exclude` are keyed by package slug and name exact task names, a task
