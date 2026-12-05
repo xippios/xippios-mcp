@@ -116,20 +116,22 @@ def test_all_is_the_union_of_the_extras(project: dict[str, Any]) -> None:
 # The extras: every source of the family (the maintainer's decision of 2026-11-24).
 
 FLOORS = {
-    "cashctrl": "0.6.0",
-    "comtrade": "0.4.0",
-    "eurostat": "0.4.0",
-    "faostat": "0.3.0",
-    "google-mail": "0.3.0",
-    "usda-esmis": "0.4.0",
-    "usda-esr": "0.4.0",
-    "usda-gats": "0.4.0",
-    "usda-nass": "0.4.0",
-    "usda-psd": "0.5.0",
-    "usda-wasde": "0.3.0",
-    "x": "0.3.0",
+    "cashctrl": "0.7.0",
+    "comtrade": "0.5.0",
+    "eurostat": "0.5.0",
+    "faostat": "0.4.0",
+    "google-mail": "0.4.0",
+    "usda-esmis": "0.4.1",
+    "usda-esr": "0.5.0",
+    "usda-gats": "0.4.1",
+    "usda-nass": "0.5.0",
+    "usda-psd": "0.6.0",
+    "usda-wasde": "0.3.1",
+    "x": "0.4.0",
 }
-"""Each source's first release on core 0.5, as PyPI holds it: its extra's floor."""
+"""Each source's extra's floor, as PyPI holds it: the release whose tools the README counts.
+
+``tests/test_sources.py`` serves the tool sets of that release where the lock pins it."""
 SHARED = "xippios-usda-fas"
 """The package that the sources of USDA's Foreign Agricultural Service share.
 

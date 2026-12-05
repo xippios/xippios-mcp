@@ -399,7 +399,8 @@ def test_the_readme_counts_the_tools_of_a_group_of_every_read_tool_set() -> None
 
 # One call for each source, with nothing counted: an answer from a table the package carries,
 # or a refusal before any request, with none of the source's variables set. sdk-x's answers are
-# billed and sdk-google-mail's are a mailbox's, so each of the two refuses its call.
+# billed, sdk-google-mail's are a mailbox's, and sdk-faostat carries no table from 0.4.0 on, so
+# each of the three refuses its call.
 
 
 @dataclass(frozen=True)
@@ -450,11 +451,10 @@ CALLS: dict[str, Answered | Refused] = {
         "sdmx/2.1/codelist/ESTAT/GEO",
         {"code": "AT", "label": "Austria"},
     ),
-    "faostat": Answered(
-        "faostat_list_areas",
-        {"domain_code": "QCL", "search": "germany"},
-        "getCodeList",
-        {"code": "79", "label": "Germany", "parent": None, "aggregate_type": "0", "columns": {}},
+    "faostat": Refused(
+        "faostat_get_data",
+        {"domain_code": "QCL", "area": "79", "page_number": 2},
+        "page_number=2 pages nothing without page_size, ",
     ),
     "google-mail": Refused(
         "google_mail_list_labels", {"account": "demo"}, "unknown tenant 'demo'; no tenant is "
@@ -503,6 +503,20 @@ CALLS: dict[str, Answered | Refused] = {
 """Each source's call."""
 
 CEILINGS = {
+    "comtrade": Refused(
+        "comtrade_get_data",
+        {
+            "type_code": "C",
+            "freq_code": "M",
+            "cl_code": "HS",
+            # 25 months, 2022-01 to 2024-01; "TOTAL" fetches no classification file.
+            "period": [f"{year}{month:02}" for year in (2022, 2023) for month in range(1, 13)]
+            + ["202401"],
+            "cmd_code": "TOTAL",
+            "flow_code": "X",
+        },
+        "25 periods asked; one call fetches at most 24 periods, ",
+    ),
     "usda-gats": Refused(
         "usda_gats_get_census_export_series",
         {
