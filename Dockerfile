@@ -13,13 +13,15 @@
 # 0.0.0.0 on port 8000, so every endpoint is remote: give each a bearer. Every token comes
 # from the environment by the name the config's token_env gives it; the image holds no
 # config, key or token.
-# Both images are pinned by digest, the tag in a comment, and bumped deliberately.
+# Both images are pinned by digest, the comment above each naming the tag and the day on
+# which the tag named that digest. A pull request before each release compares both with
+# what their tags name then, and takes the new ones or says why it keeps the old.
 
-# python:3.12-slim, 2026-10-28 (Dockerfile comments take a line of their own)
-FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159 AS builder
+# python:3.12-slim, 2026-12-05 (Dockerfile comments take a line of their own)
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
-# uv 0.13.6
-COPY --from=ghcr.io/astral-sh/uv@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 /uv /usr/local/bin/uv
+# ghcr.io/astral-sh/uv:0.13.13, 2026-12-05, uv's newest release
+COPY --from=ghcr.io/astral-sh/uv@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
 
 ENV UV_PYTHON_DOWNLOADS=never \
     UV_COMPILE_BYTECODE=1 \
@@ -42,8 +44,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     && rm -f /app/.venv/.lock
 
 
-# python:3.12-slim, 2026-10-28, the same base as the builder's
-FROM python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159
+# python:3.12-slim, 2026-12-05, the same base as the builder's
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # The user exists by name too, so `xippios` resolves inside the container.
 RUN groupadd --gid 10001 xippios \

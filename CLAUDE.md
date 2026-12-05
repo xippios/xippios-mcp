@@ -129,10 +129,17 @@ decision 10), and strips the `Authorization` header before the endpoint's app
 
 ### The image
 
-`Dockerfile` builds in two stages on `python:3.12-slim`, pinned by digest with the tag in
-a comment above it, and takes uv from its release image `ghcr.io/astral-sh/uv`, pinned
-the same way; both are bumped deliberately (conventions §13's pinning rule, read for
-images; https://github.com/xippios/xippios-mcp/issues/9). The builder installs this
+`Dockerfile` builds in two stages on `python:3.12-slim`, pinned by digest, and takes uv
+from its release image `ghcr.io/astral-sh/uv`, pinned the same way (conventions §13's
+pinning rule, read for images; https://github.com/xippios/xippios-mcp/issues/9). The
+comment above each pin names the tag and the day on which the tag named that digest, which
+`tests/test_docker.py` holds. Every release publishes an image, so before each release a
+pull request ahead of the release's own compares both digests with what `python:3.12-slim`
+and uv's newest release name on its day, and takes the new ones, each with its tag and day,
+or says in its description why it keeps the old ones
+(https://github.com/xippios/xippios-mcp/issues/59). Dependabot proposes neither: whether it
+reads the digest of a `COPY --from` line is unproven, and each of its pull requests between
+releases would need a review of its own. The builder installs this
 checkout with `uv sync --locked --no-dev --extra all --no-editable`, the tested set, and
 the final stage carries the venv alone: it runs as the non-root user `xippios`, uid and
 gid 10001, which `USER 10001:10001` names by number so that a Kubernetes `runAsNonRoot`
